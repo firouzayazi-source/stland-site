@@ -327,7 +327,7 @@ function buildWheel(stage,state){
     '<div class="sl-wg-ring"><div class="sl-wg-ring-in"></div></div>'+
     '<div class="sl-wg-disc'+densityClass+'" id="wg-disc" style="background:conic-gradient('+grad+')">'+spokes+labels+'</div>'+
     '<div class="sl-wg-lights">'+lamps+'</div>'+
-    '<button type="button" class="sl-wg-hub" id="wg-hub" disabled>'+_wgStar()+'<span class="sl-wg-hub-t" id="wg-hub-t">بچرخون</span></button>'+
+    '<button type="button" class="sl-wg-hub" id="wg-hub" disabled><span class="sl-wg-hub-t" id="wg-hub-t">بچرخون</span></button>'+
     '<div class="sl-wg-ptr">'+_wgPtr()+'</div>';
 }
 
