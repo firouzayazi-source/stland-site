@@ -15,6 +15,10 @@ width:100%;max-width:760px;margin:16px auto 32px;padding:0 12px;box-sizing:borde
 .stlh-ipt button{font-family:inherit}
 .stlh-ipt img,.stlh-ipt svg{max-width:100%}
 .sl-ih-fs,.sl-ih-tgfs{position:fixed!important;inset:0!important;z-index:2147483000!important;width:100%!important}
+/* لایه‌های تمام‌صفحه بیرونِ .stlh-ipt به body وصل می‌شوند، پس متغیرهای رنگ را خودشان دارند — وگرنه زمینه شفاف بود و صفحه‌ی سایت زیرش دیده می‌شد (صاحب فروشگاه، ۷ آذر) */
+.sl-ih-fs,.sl-ih-tgfs{--bg:#F2F2F7;--card:#FFF;--ink:#0B0B0F;--mu:#6C6C70;--ln:rgba(60,60,67,.12);--sl-safe-top:env(safe-area-inset-top,0px);height:100dvh!important;font-family:inherit}
+.sl-ih-tgfs{background:#F2F2F7!important}
+.sl-ih-tgfs-hud{transition:opacity .25s}
 @media(max-width:576px){.stlh-ipt{padding:0 8px}.stlh-ipt-body{border-radius:20px}}
 .sl-skel{background:var(--card);border-radius:18px;margin:14px 20px 0;padding:16px}
 .sl-skel .b{height:14px;border-radius:7px;margin:10px 0;

@@ -983,11 +983,30 @@ add_shortcode( 'stl_ipt', static function ( $atts ): string {
 		'urls'   => [ 'price' => stlh_ipt_url( 'price' ), 'health' => stlh_ipt_url( 'health' ), 'compare' => stlh_ipt_url( 'compare' ) ],
 		'cert'   => stlh_ipt_url( 'health' ),
 		'titles' => [ 'price' => stlh_label( 'ipt_price_title' ), 'health' => stlh_label( 'ipt_health_title' ), 'compare' => stlh_label( 'ipt_compare_title' ) ],
+		'pre'    => stlh_ipt_preload( $tool ),
 	] );
 	$css = (string) file_get_contents( STLH_DIR . 'assets/ipt/ipt.css' );
 	return '<div class="stlh-ipt" dir="rtl"><style>' . $css . '</style>' . stlh_ipt_nav( $tool )
 		. '<div id="post-title" class="stlh-ipt-title"></div><div id="post-body" class="stlh-ipt-body"><noscript>' . esc_html( stlh_label( 'ipt_noscript' ) ) . '</noscript></div></div>';
 } );
+
+/**
+ * داده‌ی اولِ هر ابزار همراهِ خودِ صفحه می‌آید (صاحب فروشگاه، ۷ آذر: «کُند است») — بی آن، اولین قدم منتظرِ یک درخواستِ جدا به
+ * سرور بود؛ صفحه در حافظه‌ی موقت می‌ماند و `POST ipt/config` آن را پاک می‌کند، پس داده کهنه نمی‌ماند.
+ * @return array<string,mixed> مسیرِ /api/v1 ربات => پاسخ
+ */
+function stlh_ipt_preload( string $tool ): array {
+	$path = [ 'price' => '/iphone/wizard-data', 'health' => '/health/wizard-data', 'compare' => '/iphone/spec-models' ][ $tool ] ?? '';
+	if ( '' === $path || ! function_exists( 'rest_do_request' ) ) {
+		return [];
+	}
+	try {
+		$res = rest_do_request( new WP_REST_Request( 'GET', '/' . STLH_IPT_NS . '/ipt' . $path ) );
+		return ( ! $res->is_error() && 200 === $res->get_status() ) ? [ $path => $res->get_data() ] : [];
+	} catch ( \Throwable $e ) {
+		return []; // بی داده‌ی همراه، ابزار مثلِ قبل خودش می‌گیرد
+	}
+}
 
 /** سه دکمه‌ی بالای هر ابزار تا مشتری بینشان جابه‌جا شود */
 function stlh_ipt_nav( string $cur ): string {

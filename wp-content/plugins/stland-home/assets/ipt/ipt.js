@@ -69,6 +69,8 @@ function _ihPost(path,body){
     .then(function(r){return r.json().then(function(j){if(!r.ok){var e=j||{};try{e.__status=r.status}catch(_){}throw e}return j})});
 }
 function api(p){
+  /* داده‌ی اول همراهِ صفحه آمده (stlh_ipt_preload) — یک بار مصرف، بی درخواستِ تازه */
+  if(C.pre&&C.pre[p]){var d=C.pre[p];delete C.pre[p];return Promise.resolve(d)}
   return fetch('/api/v1'+p,{headers:{'Accept':'application/json'}}).then(function(r){
     if(r.ok)return r.json();
     return r.json().catch(function(){return {}}).then(function(d){var e=new Error((d&&d.detail)||'ارتباط با سرور برقرار نشد؛ دوباره تلاش کنید.');e.status=r.status;throw e});
@@ -817,10 +819,9 @@ function _ihShell(bodyHtml,pct,showBack){
 
 function openIHWizard(){
   /* بخش ۲۹۳: هر راه ورودی (کارت، لینک، کنسول) روی غیرآیفون همین پیام را می‌بیند */
-  if(!window.slIsIPhone){
-    _accPopup('سلامت آیفون','<div class="sl-empty" style="padding:40px 22px;text-align:center;line-height:2">تست سلامت حسگرها و قطعات <b>خودِ گوشی</b> را می‌سنجد، پس فقط روی آیفون کار می‌کند.<br>همین صفحه را روی آیفونی که می‌خواهید تست شود باز کنید.</div>');
-    return;
-  }
+  /* غیرِ آیفون (اندروید/رایانه): تستِ خودکار ممکن نیست، ولی مرحله‌ها به‌صورتِ راهنما می‌آیند تا کاربر روی آیفونِ خودش انجام
+     دهد و جواب را بزند (صاحب فروشگاه، ۷ آذر) — هیچ ویجتِ حسگری اجرا نمی‌شود و همه‌ی جواب‌ها «دستی» ثبت می‌شوند */
+  window._ihGuided=!window.slIsIPhone;
   _slWizTop(null);
   _accPopup('سلامت آیفون',skel(3));
   var pb=document.getElementById('post-body');if(pb)pb.classList.add('sl-iv-host');
@@ -884,6 +885,7 @@ function _ihStepCapacity(){
 }
 function _ihStepMode(){
   var html=_ihSchematic()+
+    (window._ihGuided?'<div class="sl-ih-modenote" style="border-color:#f59e0b;background:#fffbeb;color:#92400e;margin:0 0 12px">📱 <b>این دستگاه آیفون نیست.</b> تستِ خودکار فقط روی خودِ آیفون انجام می‌شود؛ این‌جا هر مرحله را راهنمایی می‌کنیم تا روی آیفون انجامش بدهید و نتیجه را بزنید. برای تستِ خودکار، همین صفحه را روی آیفون باز کنید.</div>':'')+
     '<div class="sl-iv-sub">چقدر وقت داری؟</div>'+
     '<div class="sl-iv-yn">'+
       '<button class="sl-iv-yn-btn" id="ih-mode-quick">⚡ تست سریع قطعات<br><span style="font-size:11.5px;font-weight:600;color:var(--iv-mu)">حدود ۱ دقیقه — مهم‌ترین بخش‌ها</span></button>'+
@@ -939,7 +941,7 @@ function _ihRenderTest(){
      همون سمتی رو می‌بینه که داره تستش می‌کنه. */
   s.side=(partMeta&&partMeta.side==='back')?'back':'front';
 
-  var web=(t.web_test_key||'').trim();
+  var web=window._ihGuided?'':(t.web_test_key||'').trim();
   var widget=(web?_ihWidgetHtml(web,t):'')||'';   // کلید ناشناخته → بدون ویجت، نه رشتهٔ undefined
   var evMeta=(s.data.web_tests||{})[web];
   var evLvl=evMeta?evMeta.evidence:'manual';
@@ -979,11 +981,14 @@ function _ihAnswer(t,answer){
   if(part)s.parts[part]=answer;
   s.answers[t.test_key]=answer;
   _ihStopWidget();
-  _ihPost('/health/report/'+s.report.id+'/answer',{
-    test_id:t.id,answer:answer,evidence:s._evidence||'manual',
-    measurement:s._measurement||''
-  }).catch(function(){/* شکست شبکه نباید کاربر رو گیر بندازه؛ پاسخ بعدی دوباره تلاش می‌کنه */})
-    .then(function(){s.busy=false;s.idx++;_ihRenderTest()});
+  /* پاسخ در پس‌زمینه و به ترتیب فرستاده می‌شود و تستِ بعدی همان لحظه می‌آید (قبلاً هر جواب منتظرِ سرور می‌ماند و کُند بود)؛
+     «پایان» منتظرِ خالی شدنِ همین صف است */
+  var body={test_id:t.id,answer:answer,evidence:s._evidence||'manual',measurement:s._measurement||''},rid=s.report.id;
+  s._q=(s._q||Promise.resolve()).then(function(){
+    return _ihPost('/health/report/'+rid+'/answer',body).catch(function(){return _ihPost('/health/report/'+rid+'/answer',body).catch(function(){})});
+  });
+  s._evidence='';s._measurement='';
+  s.busy=false;s.idx++;_ihRenderTest();
 }
 
 function _ihBack(){var f=_ihS&&_ihS._back;_ihStopWidget();if(f)f();}
@@ -1087,6 +1092,10 @@ function _ihTouchFullscreen(){
       '<small>برای پایان، چند لحظه دست نگه دار یا دکمهٔ بازگشت رو بزن</small>'+
     '</div></div>';
   document.body.appendChild(ov);
+  /* صفحه‌ی زیرین تکان نخورد و دیده نشود */
+  var _de=document.documentElement,_ovf=[_de.style.overflow,document.body.style.overflow];
+  _de.style.overflow='hidden';document.body.style.overflow='hidden';
+  ov._unlock=function(){_de.style.overflow=_ovf[0];document.body.style.overflow=_ovf[1]};
   var grid=ov.querySelector('#ih-tgfs-grid');
   var W=ov.clientWidth||window.innerWidth, H=ov.clientHeight||window.innerHeight;
   var COLS=Math.max(4,Math.round(W/46)), ROWS=Math.max(6,Math.round(H/46));
@@ -1132,6 +1141,7 @@ function _ihTouchFullscreen(){
     var el=document.elementFromPoint(x,y);
     if(!el||el.className!=='sl-ih-tgfs-c')return;
     el.className='sl-ih-tgfs-c hit';hit++;
+    if(hit===1){var hd=ov.querySelector('.sl-ih-tgfs-hud');if(hd)hd.style.opacity='.35'}
     var p=pctNow(),lbl=ov.querySelector('#ih-tgfs-pct');
     if(lbl)lbl.textContent=fmt(p)+'٪';
     armIdle();
@@ -1183,6 +1193,7 @@ function _ihTouchFullscreen(){
     }catch(e){}
     if(pushed){try{history.back()}catch(e){}}
     try{document.body.removeChild(ov)}catch(e){}
+    if(ov._unlock)ov._unlock();
     if(!done){
       /* پوشش ناقص هم یه اندازه‌گیری واقعیه — ثبت می‌شه تا در گزارش دیده بشه */
       if(hit>0)_ihMarkAuto(JSON.stringify({coverage_pct:pctNow(),cells:total,fullscreen:true}));
@@ -1428,7 +1439,7 @@ function _ihWHaptic(){
 function _ihFinalize(){
   _ihStopWidget();
   _ihShell(skel(3),97,false);
-  _ihPost('/health/report/'+_ihS.report.id+'/finalize',{}).then(function(d){
+  (_ihS._q||Promise.resolve()).then(function(){return _ihPost('/health/report/'+_ihS.report.id+'/finalize',{})}).then(function(d){
     _ihRenderCert(d.result);
   }).catch(function(){_ihShell(err('خطا در محاسبهٔ گزارش'),100,false)});
 }
