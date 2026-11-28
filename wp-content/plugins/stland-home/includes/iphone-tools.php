@@ -110,6 +110,12 @@ function stlh_ipt_anchor_storage( array $m ): string {
 	return $st[0];
 }
 
+/** عکسِ رسمیِ اپل برای هر مدل (`assets/ipt/models/<نامک>.webp`، از صفحه‌ی «شناساییِ مدلِ آیفون» اپل) — نبود = '' */
+function stlh_ipt_model_img( string $name ): string {
+	$slug = trim( (string) preg_replace( '/[^a-z0-9]+/', '-', strtolower( strtr( $name, [ '(نسل اول)' => '1', '(نسل دوم)' => '2', '(نسل سوم)' => '3' ] ) ) ), '-' );
+	return '' !== $slug && is_file( STLH_DIR . 'assets/ipt/models/' . $slug . '.webp' ) ? STLH_URL . 'assets/ipt/models/' . $slug . '.webp?v=' . STLH_VER : '';
+}
+
 /** کاتالوگ با شناسه‌ی ثابت (ترتیبِ فهرست) و سری؛ سری‌ها جدیدترین اول */
 function stlh_ipt_catalog(): array {
 	static $cat = null;
@@ -136,8 +142,11 @@ function stlh_ipt_catalog(): array {
 			'features'       => implode( ',', (array) ( $m['features'] ?? [] ) ),
 			'storages'       => array_values( (array) ( $m['storages'] ?? [] ) ),
 			'colors'         => array_values( (array) ( $m['colors'] ?? [] ) ),
-			'image_url'      => '',
+			'image_url'      => stlh_ipt_model_img( (string) $m['name'] ),
 		];
+		if ( (int) ( $m['sort_order'] ?? $i ) >= $series[ $g ]['top'] && '' !== $models[ $i + 1 ]['image_url'] ) {
+			$series[ $g ]['image_url'] = $models[ $i + 1 ]['image_url']; // عکسِ سری = عکسِ تازه‌ترین مدلش
+		}
 	}
 	uasort( $series, static fn( $a, $b ) => $b['top'] <=> $a['top'] );
 	$cat = [ 'models' => $models, 'series' => array_values( array_map( static fn( $s ) => array_diff_key( $s, [ 'top' => 1 ] ), $series ) ) ];
@@ -703,7 +712,7 @@ add_action( 'rest_api_init', static function (): void {
 		$out   = [];
 		foreach ( stlh_ipt_catalog()['models'] as $m ) {
 			if ( ! empty( $specs[ $m['name'] ]['chip'] ) ) {
-				$out[] = [ 'id' => $m['id'], 'name' => $m['name'], 'year' => $m['series'], 'image_url' => '' ];
+				$out[] = [ 'id' => $m['id'], 'name' => $m['name'], 'year' => $m['series'], 'image_url' => $m['image_url'] ];
 			}
 		}
 		return [ 'ok' => true, 'models' => $out ];
@@ -728,7 +737,7 @@ add_action( 'rest_api_init', static function (): void {
 			}
 			$fields[] = [ 'key' => $f['key'], 'label' => $f['label'], 'a' => $va, 'b' => $vb, 'diff' => $va !== $vb ];
 		}
-		$card = static fn( $m ) => [ 'id' => $m['id'], 'name' => $m['name'], 'year' => $m['series'], 'image_url' => '' ];
+		$card = static fn( $m ) => [ 'id' => $m['id'], 'name' => $m['name'], 'year' => $m['series'], 'image_url' => $m['image_url'] ];
 		return [ 'ok' => true, 'a' => $card( $a ), 'b' => $card( $b ), 'fields' => $fields ];
 	} );
 

@@ -47,7 +47,7 @@ function digitsOnly(s){s=String(s==null?'':s);s=s.replace(/[۰-۹]/g,function(d)
 function jalaliDate(s){if(!s)return '—';var d=new Date(String(s).replace(' ','T'));return isNaN(d)?String(s):d.toLocaleDateString('fa-IR')}
 function err(m){if(!m||m==='خطا')m='بارگذاری انجام نشد؛ اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.';return '<div class="sl-empty"><span class="sl-empty-e">⚠️</span>'+esc(m)+'</div>'}
 function skel(n){var o='';for(var i=0;i<(n||3);i++)o+='<div class="sl-skel"><div class="b w60"></div><div class="b w90"></div><div class="b w40"></div></div>';return o}
-function ivImgHtml(){return '<span class="sl-iv-devcard-imgbox"><svg class="sl-iv-devcard-ic" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.4"/><path d="M10.4 19h3.2"/></svg></span>'}
+function ivImgHtml(m){var ic='<svg class="sl-iv-devcard-ic" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.4"/><path d="M10.4 19h3.2"/></svg>';return '<span class="sl-iv-devcard-imgbox">'+(m&&m.image_url?'<img src="'+esc(m.image_url)+'" alt="" width="160" height="96" loading="lazy" decoding="async">':ic)+'</span>'}
 var _slWizKey=null;
 function _slWizTop(key){if(key===_slWizKey)return;_slWizKey=key;var r=document.querySelector('.stlh-ipt');if(r&&r.getBoundingClientRect().top<0)r.scrollIntoView({block:'start'})}
 window._slWizTop=_slWizTop;
