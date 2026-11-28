@@ -1,6 +1,6 @@
 /* گردونه‌ی شانس — CSSِ گردونه و «جوایز من» عیناً از مینی‌اپِ ربات (app/app.css)، در محدوده‌ی همین برگه */
 .stlh-wheel{--bg:#F2F2F7;--card:#FFF;--ink:#0B0B0F;--mu:#6C6C70;--ln:rgba(60,60,67,.12);--sh:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(15,23,42,.07);--br:#0071e3;--acc:#0071e3;--acc-ink:#fff;--sl-safe-top:0px;--sl-nav-top:0px;
-max-width:640px;margin:16px auto 32px;padding:0 12px;box-sizing:border-box;color:var(--ink);font-family:inherit;line-height:1.7}
+width:100%;max-width:640px;margin:16px auto 32px;padding:0 12px;box-sizing:border-box;color:var(--ink);font-family:inherit;line-height:1.7}
 .stlh-wheel *,.stlh-wheel *::before,.stlh-wheel *::after{box-sizing:border-box}
 .stlh-wh-title{display:flex;align-items:center;gap:8px;margin:4px 0 10px;min-height:28px}
 .stlh-wh-title h1{margin:0;font-size:20px;font-weight:900;color:var(--ink)}
@@ -50,7 +50,8 @@ max-width:640px;margin:16px auto 32px;padding:0 12px;box-sizing:border-box;color
 .sl-wg-hero-badge span{display:block;font-size:9px;color:var(--wg-mu);margin-top:3px}
 
 /* ── صحنهٔ گردونه (چند لایه) ── */
-.sl-wg-stage{position:relative;width:min(80vw,320px);aspect-ratio:1;margin:26px auto 30px}
+.sl-wg-stage{position:relative;width:min(86vw,380px);aspect-ratio:1;margin:26px auto 22px}
+@media(min-width:768px){.sl-wg-stage{width:440px}}
 .sl-wg-halo{position:absolute;inset:-16%;border-radius:50%;pointer-events:none;
  background:radial-gradient(circle,rgba(245,196,81,.30),transparent 62%);
  filter:blur(10px);animation:slWgHalo 3s ease-in-out infinite}
@@ -110,12 +111,20 @@ max-width:640px;margin:16px auto 32px;padding:0 12px;box-sizing:border-box;color
    (buildWheel/doWheelSpin) روی خودِ عنصر ست می‌کنه. */
 @keyframes slWgWin{from{transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(1)}to{transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(1.14)}}
 /* هاب مرکزی برجسته */
-.sl-wg-hub{position:absolute;top:50%;left:50%;width:23%;height:23%;transform:translate(-50%,-50%);
+.sl-wg-hub{position:absolute;top:50%;left:50%;width:30%;height:30%;transform:translate(-50%,-50%);border:0;padding:0;margin:0;font-family:inherit;cursor:pointer;
  border-radius:50%;z-index:4;display:grid;place-items:center;
  background:radial-gradient(circle at 38% 32%,#FBE7A6,#F5C451 45%,#C9962E 100%);
  box-shadow:0 0 0 4px #0A0918,0 0 0 6px rgba(245,196,81,.5),0 8px 18px rgba(0,0,0,.5),
   inset 0 2px 3px rgba(255,255,255,.7),inset 0 -3px 5px rgba(148,101,20,.6)}
-.sl-wg-hub svg{width:52%;height:52%;filter:drop-shadow(0 1px 1px rgba(148,101,20,.6))}
+.sl-wg-hub{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .12s;animation:slWgHub 2.6s ease-in-out infinite}
+.sl-wg-hub svg{width:30%;height:30%;filter:drop-shadow(0 1px 1px rgba(148,101,20,.6))}
+.sl-wg-hub-t{font-size:clamp(13px,4vw,17px);font-weight:900;color:#3A2606;line-height:1.2;white-space:nowrap}
+.sl-wg-hub:active{transform:translate(-50%,-50%) scale(.95)}
+.sl-wg-hub:disabled{cursor:default;animation:none;filter:grayscale(.55) brightness(.85)}
+.sl-wg-hub:disabled .sl-wg-hub-t{font-size:clamp(11px,3.2vw,13px)}
+@keyframes slWgHub{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.06)}}
+/* دکمه‌ی چرخشِ زیرِ گردونه کنار رفت؛ خودِ مرکزِ گردونه دکمه است (صاحب فروشگاه، ۷ آذر) */
+.sl-wg #wg-cta{display:none!important}
 /* نشانگر بالای گردونه */
 .sl-wg-ptr{position:absolute;top:-3%;left:50%;transform:translateX(-50%);z-index:5;
  width:26px;height:34px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}

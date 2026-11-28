@@ -302,7 +302,7 @@ function buildWheel(stage,state){
   var prizes=state.prizes,n=prizes.length,step=360/n;
   var seg=_wheelSegAngles(n);
   var grad=prizes.map(function(p,i){return esc(p.color)+' '+(i*step)+'deg '+((i+1)*step)+'deg'}).join(',');
-  var stageW=Math.min(window.innerWidth*0.8,320);
+  var stageW=stage.offsetWidth||Math.min(window.innerWidth*0.86,380);
   var labelR=Math.round((stageW-28)*0.30);
   var densityClass=n>=9?' sl-wg-d9':(n>=7?' sl-wg-d7':'');
   var spokes='',labels='';
@@ -327,13 +327,15 @@ function buildWheel(stage,state){
     '<div class="sl-wg-ring"><div class="sl-wg-ring-in"></div></div>'+
     '<div class="sl-wg-disc'+densityClass+'" id="wg-disc" style="background:conic-gradient('+grad+')">'+spokes+labels+'</div>'+
     '<div class="sl-wg-lights">'+lamps+'</div>'+
-    '<div class="sl-wg-hub">'+_wgStar()+'</div>'+
+    '<button type="button" class="sl-wg-hub" id="wg-hub" disabled>'+_wgStar()+'<span class="sl-wg-hub-t" id="wg-hub-t">بچرخون</span></button>'+
     '<div class="sl-wg-ptr">'+_wgPtr()+'</div>';
 }
 
 function wireCta(container,state){
   var cta=document.getElementById('wg-cta'),sub=document.getElementById('wg-cta-sub');
   var rem=state.spins_remaining,can=!!state.can_spin&&rem!==0;
+  var hub=document.getElementById('wg-hub'),hubT=document.getElementById('wg-hub-t');
+  if(hub){hub.disabled=!can;hubT.textContent=can?'بچرخون':'فردا';hub.setAttribute('aria-label',can?'چرخوندن گردونه':'چرخش امروز تمام شد');hub.onclick=can?function(){doWheelSpin(container,state)}:null;}
   if(can){
     cta.textContent='چرخوندن گردونه';cta.disabled=false;
     sub.innerHTML=rem<0?'<b>چرخش نامحدود</b> برای امروز':(rem===1?'<b>۱ چرخش رایگان</b> امروز':'<b>'+fmt(rem)+' فرصت</b> باقی مانده');
@@ -349,6 +351,7 @@ function doWheelSpin(container,state){
   if(_wheelSpinning)return;_wheelSpinning=true;
   var cta=document.getElementById('wg-cta');
   if(cta){cta.disabled=true;cta.textContent='در حال چرخش…'}
+  var _hb=document.getElementById('wg-hub');if(_hb){_hb.disabled=true;document.getElementById('wg-hub-t').textContent='…';}
   var dur=state.settings.animation_duration_ms||5200;
   var hapticOn=!!state.settings.haptic_enabled,soundOn=!!state.settings.sound_enabled;
   var disc=document.getElementById('wg-disc');
