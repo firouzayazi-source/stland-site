@@ -996,7 +996,7 @@ function stlh_ipt_nav( string $cur ): string {
 		if ( empty( stlh_ipt_cfg()['settings'][ $t ] ) ) {
 			continue;
 		}
-		$h .= '<a class="stlh-ipt-tab' . ( $t === $cur ? ' on' : '' ) . '" href="' . esc_url( stlh_ipt_url( $t ) ) . '">' . $ic . ' ' . esc_html( stlh_label( 'ipt_' . $t . '_title' ) ) . '</a>';
+		$h .= '<a class="stlh-ipt-tab' . ( $t === $cur ? ' on' : '' ) . '" href="' . esc_url( stlh_ipt_url( $t ) ) . '">' . ( is_file( STLH_DIR . 'assets/img/tools/' . $t . '.webp' ) ? '<img src="' . esc_url( STLH_URL . 'assets/img/tools/' . $t . '.webp?v=' . STLH_VER ) . '" alt="" width="22" height="22" style="width:22px;height:22px;object-fit:contain;vertical-align:middle">' : $ic ) . ' ' . esc_html( stlh_label( 'ipt_' . $t . '_title' ) ) . '</a>';
 	}
 	return '<nav class="stlh-ipt-tabs">' . $h . '</nav>';
 }
