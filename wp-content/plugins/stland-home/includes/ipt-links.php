@@ -45,15 +45,6 @@ function stlh_ipt_icon( string $tool, int $s = 24 ): string {
 	return '<svg width="' . $s . '" height="' . $s . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $p . '</svg>';
 }
 
-/** عکسِ اصلیِ هر ابزار (همان عکس‌های «ابزار مفید»ِ ربات؛ مقایسه از عکسِ رسمیِ دو آیفونِ اپل) — نبود = آیکن */
-function stlh_ipt_tool_img( string $tool ): string {
-	$f = 'assets/img/tools/' . sanitize_key( $tool ) . '.webp';
-	if ( ! is_file( STLH_DIR . $f ) ) {
-		return stlh_ipt_icon( $tool );
-	}
-	return '<img src="' . esc_url( STLH_URL . $f . '?v=' . STLH_VER ) . '" alt="" width="64" height="64" loading="lazy" decoding="async">';
-}
-
 /* ───── بخشِ صفحه‌ی اصلی ───── */
 
 function stlh_tools(): string {
@@ -65,7 +56,7 @@ function stlh_tools(): string {
 	$cards = '';
 	foreach ( $links as $t => [ $title, $desc, $url ] ) {
 		$cards .= '<a class="stlh-tl-c stlh-tl-' . $t . '" href="' . esc_url( $url ) . '">'
-			. '<span class="stlh-tl-ic">' . stlh_ipt_tool_img( $t ) . '</span>'
+			. '<span class="stlh-tl-ic">' . stlh_ipt_icon( $t ) . '</span>'
 			. '<span class="stlh-tl-tx"><b>' . esc_html( $title ) . '</b><small>' . esc_html( $desc ) . '</small></span>'
 			. '<span class="stlh-tl-go">' . esc_html( stlh_label( 'tools_go' ) ) . ' <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span></a>';
 	}
@@ -80,13 +71,12 @@ function stlh_tools_css(): string {
 		. '.stlh-tl-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}'
 		. '.stlh-tl-c{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;background:#fff;border:1px solid #e8edf5;text-decoration:none!important;color:#0f172a!important;box-shadow:0 10px 26px -22px rgba(15,23,42,.6);transition:transform .15s,box-shadow .15s;min-width:0}'
 		. '.stlh-tl-c:hover{transform:translateY(-2px);box-shadow:0 16px 30px -20px rgba(15,23,42,.55)}'
-		. '.stlh-tl-ic{flex:0 0 68px;width:68px;height:68px;border-radius:16px;display:flex;align-items:center;justify-content:center;overflow:hidden}'
-		. '.stlh-tl-ic img{width:60px;height:60px;object-fit:contain;display:block}'
+		. '.stlh-tl-ic{flex:0 0 46px;width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center}'
 		. '.stlh-tl-price .stlh-tl-ic{background:#ecfdf5;color:#059669}.stlh-tl-health .stlh-tl-ic{background:#fef2f2;color:#dc2626}.stlh-tl-compare .stlh-tl-ic{background:#eff6ff;color:#1d4ed8}.stlh-tl-wheel .stlh-tl-ic{background:#fff7ed;color:#ea580c}'
 		. '.stlh-tl-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px;line-height:1.55}'
 		. '.stlh-tl-tx b{font-size:15px;font-weight:900;color:#0f172a}.stlh-tl-tx small{font-size:12.5px;color:#64748b;font-weight:500}'
 		. '.stlh-tl-go{flex:0 0 auto;display:flex;align-items:center;gap:2px;font-size:12.5px;font-weight:800;color:#1d4ed8;white-space:nowrap}'
-		. '@media(max-width:820px){.stlh-tl-g{grid-template-columns:1fr;gap:8px}.stlh-tl-c{padding:11px 12px;border-radius:15px}.stlh-tl-ic{flex-basis:58px;width:58px;height:58px;border-radius:14px}.stlh-tl-ic img{width:52px;height:52px}'
+		. '@media(max-width:820px){.stlh-tl-g{grid-template-columns:1fr;gap:8px}.stlh-tl-c{padding:11px 12px;border-radius:15px}.stlh-tl-ic{flex-basis:40px;width:40px;height:40px;border-radius:12px}'
 		. '.stlh-tl-ic svg{width:21px;height:21px}.stlh-tl-tx b{font-size:14px}.stlh-tl-tx small{font-size:12px}.stlh-tl-go{font-size:0}.stlh-tl-go svg{width:16px;height:16px}}';
 }
 
