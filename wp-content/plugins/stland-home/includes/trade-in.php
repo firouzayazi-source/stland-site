@@ -28,7 +28,7 @@ add_action( 'init', static function (): void {
 		'labels'       => [ 'name' => 'درخواست‌های فروش و معاوضه', 'singular_name' => 'درخواستِ فروش یا معاوضه', 'menu_name' => 'فروش و معاوضه' ],
 		'public'       => false,
 		'show_ui'      => true,
-		'show_in_menu' => true,
+		'show_in_menu' => 'stland-hub',
 		'menu_icon'    => 'dashicons-update',
 		'supports'     => [ 'title', 'editor' ],
 		'capabilities' => [ 'create_posts' => 'do_not_allow' ],

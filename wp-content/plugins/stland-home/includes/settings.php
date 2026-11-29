@@ -2,7 +2,7 @@
 defined( 'ABSPATH' ) || exit;
 
 add_action( 'admin_menu', function (): void {
-	add_menu_page( 'صفحه اصلی استوک لند', 'صفحه اصلی', 'manage_options', 'stland-home', 'stlh_settings_page', 'dashicons-admin-home', 56 );
+	add_submenu_page( 'stland-hub', 'تنظیماتِ صفحه‌ی اصلی', 'تنظیماتِ صفحه‌ی اصلی', 'manage_options', 'stland-home', 'stlh_settings_page' );
 } );
 
 add_action( 'admin_init', function (): void {
@@ -14,7 +14,7 @@ add_action( 'admin_init', function (): void {
 } );
 
 add_action( 'admin_enqueue_scripts', function ( string $hook ): void {
-	if ( 'toplevel_page_stland-home' !== $hook ) {
+	if ( ! str_ends_with( $hook, '_page_stland-home' ) ) {
 		return;
 	}
 	wp_enqueue_media();
@@ -474,10 +474,11 @@ function stlh_settings_page(): void {
 			.stlh-catname{margin-inline-start:8px;width:220px;max-width:100%;font-size:12px}
 			.stlh-line-del{font-size:16px;padding:4px 6px;text-decoration:none}
 		</style>
-		<h1>صفحه اصلی استوک لند</h1>
-		<p>کل صفحه با شورت‌کد <code>[stl_home]</code> نمایش داده می‌شود (در ویجت «کد کوتاه» المنتور). هر بخش جدا هم شورت‌کد دارد:
+		<h1>تنظیماتِ صفحه‌ی اصلی</h1>
+		<p class="description">هر بخش را از زبانه‌ی خودش تنظیم کنید؛ دکمه‌ی «ذخیره» پایینِ صفحه همیشه دیده می‌شود و همه‌ی زبانه‌ها را با هم ذخیره می‌کند.</p>
+		<details class="stlh-help"><summary>شورت‌کدها (برای صفحه‌ساز — معمولاً لازم نیست)</summary><p>کل صفحه با شورت‌کد <code>[stl_home]</code> نمایش داده می‌شود (در ویجت «کد کوتاه» المنتور). هر بخش جدا هم شورت‌کد دارد:
 			<code>[stl_banner]</code> <code>[stl_categories]</code> <code>[stl_products category="iphone" limit="6" title="آیفون‌ها"]</code>
-			<code>[stl_flash_deal]</code> <code>[stl_social]</code> <code>[stl_faq]</code> <code>[stl_posts]</code></p>
+			<code>[stl_flash_deal]</code> <code>[stl_social]</code> <code>[stl_faq]</code> <code>[stl_posts]</code></p></details>
 
 		<?php
 		$font_msg = sanitize_key( $_GET['stlh_font'] ?? '' );
@@ -676,6 +677,73 @@ function stlh_settings_page(): void {
 
 			<?php submit_button( 'ذخیره تغییرات' ); ?>
 		</form>
+		<?php stlh_settings_tabs(); ?>
 	</div>
+	<?php
+}
+
+/**
+ * زبانه‌های صفحه‌ی تنظیمات (صاحب فروشگاه، ۸ آذر ۱۴۰۵: «دسته‌بندی‌شده با توضیح، بی اسکرولِ پشتِ سرِ هم»).
+ * هر سرتیترِ بخش (h2) با بخش‌های بعدش در یک زبانه می‌نشیند؛ فرم یکی است، پس «ذخیره» همه را با هم می‌فرستد.
+ * بی جاوااسکریپت همه‌چیز مثلِ قبل پشتِ هم دیده می‌شود.
+ */
+function stlh_settings_tabs(): void {
+	$tabs = [
+		'general' => [ 'کلی و سرعت', 'فونت، رنگِ تأکیدی، ترتیبِ بخش‌ها، ظاهرِ سبد و پرداخت، و کلیدهای سرعت (کش و رژیمِ فایل‌ها).' ],
+		'banner'  => [ 'بنر و ظاهر', 'بنرهای بالای صفحه، عنوان، رنگِ هر کراسول و نوارِ اعتماد.' ],
+		'cats'    => [ 'دسته‌ها و ردیف‌ها', 'کارت‌های دسته، ردیف‌های محصول، کراسول‌ها و لوازمِ جانبی. ترتیب و نامِ خودِ دسته‌ها در حسابداری عوض می‌شود.' ],
+		'deal'    => [ 'پیشنهاد ویژه', 'محصولِ «پیشنهادِ ویژه» و زمانِ آن؛ کالای ناموجود هرگز نشان داده نمی‌شود.' ],
+		'texts'   => [ 'نام‌ها و متن‌ها', 'هر متنی که صفحه خودش می‌سازد؛ کنارِ هر کدام نوشته کجا دیده می‌شود.' ],
+		'contact' => [ 'تماس، سؤال‌ها و مقالات', 'شبکه‌های اجتماعی و تماس، سؤال‌های متداول و تعدادِ مقاله‌ها.' ],
+	];
+	?>
+	<style>
+		.stlh-tabnav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px;position:sticky;top:32px;z-index:5;background:#f0f0f1;padding:8px 0}
+		.stlh-tabnav button{border:1px solid #dcdcde;background:#fff;border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;color:#1d2327}
+		.stlh-tabnav button[aria-selected=true]{background:#2271b1;border-color:#2271b1;color:#fff;font-weight:600}
+		.stlh-tabdesc{margin:6px 0 10px;padding:10px 14px;background:#fff;border:1px solid #dcdcde;border-radius:10px;color:#50575e}
+		.stlh-tabbed [data-tab].stlh-off{display:none!important}
+		.stlh-tabbed form>p.submit{position:sticky;bottom:0;z-index:5;margin:16px 0 0;padding:12px 0;background:#f0f0f1;border-top:1px solid #dcdcde}
+		.stlh-help{margin:10px 0;color:#50575e}.stlh-help summary{cursor:pointer}
+		@media (max-width:782px){.stlh-tabnav{top:46px}.stlh-tabnav button{flex:1 1 auto}}
+	</style>
+	<script>
+	(function(){
+		var tabs = <?php echo wp_json_encode( $tabs ); ?>;
+		var wrap = document.querySelector('.wrap'), form = wrap && wrap.querySelector('form[action$="options.php"]');
+		if (!form) return;
+		var rules = [['ظاهر','general'],['بنر','banner'],['رنگ','banner'],['نوار اعتماد','banner'],['دسته','cats'],['ردیف','cats'],['کراسول','cats'],['بخش لوازم','cats'],['پیشنهاد','deal'],['نام','texts'],['شبکه','contact'],['سوال','contact'],['مقالات','contact']];
+		function tabOf(h){ var t=h.textContent.trim(); for (var i=0;i<rules.length;i++){ if (t.indexOf(rules[i][0])===0) return rules[i][1]; } return null; }
+		var cur = 'general', els = [];
+		function tag(nodes){ nodes.forEach(function(el){
+			if (el.nodeType!==1 || el.matches('input[type=hidden],p.submit,.notice,script,style')) return;
+			if (el.tagName==='H2'){ cur = tabOf(el) || cur; }
+			if (el.tagName==='DETAILS' && !el.classList.contains('stlh-help')) { el.dataset.tab='cats'; els.push(el); return; }
+			el.dataset.tab = cur; els.push(el);
+		}); }
+		var before = [], n = form.previousElementSibling;
+		while (n && n.tagName!=='H2') n = n.previousElementSibling;
+		while (n && n!==form){ before.push(n); n = n.nextElementSibling; }
+		cur = 'general'; tag(before); cur = 'general'; tag(Array.prototype.slice.call(form.children));
+		var nav = document.createElement('div'); nav.className='stlh-tabnav'; nav.setAttribute('role','tablist');
+		var desc = document.createElement('p'); desc.className='stlh-tabdesc';
+		Object.keys(tabs).forEach(function(k){
+			var b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.dataset.k=k; b.textContent=tabs[k][0];
+			b.addEventListener('click',function(){ show(k, true); }); nav.appendChild(b);
+		});
+		var anchor = before[0] || form; anchor.parentNode.insertBefore(nav, anchor); anchor.parentNode.insertBefore(desc, anchor);
+		function show(k, scroll){
+			if (!tabs[k]) k='general';
+			els.forEach(function(el){ el.classList.toggle('stlh-off', el.dataset.tab!==k); });
+			nav.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.k===k ? 'true':'false'); });
+			desc.textContent = tabs[k][1];
+			try{ localStorage.setItem('stlh-set-tab', k); }catch(e){}
+			if (scroll) nav.scrollIntoView({block:'start'});
+		}
+		wrap.classList.add('stlh-tabbed');
+		var start='general'; try{ start = (location.hash||'').slice(1) || localStorage.getItem('stlh-set-tab') || 'general'; }catch(e){}
+		show(start, false);
+	})();
+	</script>
 	<?php
 }

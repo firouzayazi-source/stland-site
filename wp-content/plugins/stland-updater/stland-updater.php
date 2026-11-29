@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       StockLand Updater
  * Description:       افزونه‌های استوک لند را از گیت‌هاب به‌روز می‌کند — مثل آپدیت معمولی افزونه‌ها، بدون FTP.
- * Version:           1.4.1
+ * Version:           1.4.2
  * Requires at least: 6.3
  * Requires PHP:      8.1
  * Text Domain:       stland-updater
@@ -387,7 +387,8 @@ function stlu_outdated( array $manifest ): array {
 }
 
 add_action( 'stlu_auto_run', static function (): void {
-	if ( '1' !== get_option( STLU_OPT_AUTO ) || get_transient( 'stlu_auto_lock' ) ) {
+	// «به‌روزرسانی الان» (do=now) همین کار را حتی با خودکارِ خاموش اجرا می‌کند
+	if ( ( '1' !== get_option( STLU_OPT_AUTO ) && empty( $GLOBALS['stlu_force'] ) ) || get_transient( 'stlu_auto_lock' ) ) {
 		return;
 	}
 	$manifest = stlu_manifest( true );
@@ -441,7 +442,21 @@ add_action( 'stlu_auto_run', static function (): void {
 // ─── صفحه‌ی تنظیمات ───
 // صاحب فروشگاه (۱۱ آبان ۱۴۰۵): «با گیت هر دقیقه کار نداریم؛ پنهان باشد و با یک پیوند باز شود». صفحه ثبت می‌ماند ولی از
 // منوی «تنظیمات» برداشته می‌شود؛ راهِ رسیدن: پیوندِ «به‌روزرسانی» زیرِ همین افزونه در صفحه‌ی «افزونه‌ها».
+// ۸ آذر ۱۴۰۵: اگر «مرکز استوک لند» (افزونه‌ی صفحه‌ی اصلی) هست، صفحه همان‌جا دیده می‌شود (صاحب فروشگاه: «بروزرسانی هم در
+// همین پیشخوان»)؛ وگرنه مثلِ قبل پنهان زیرِ «تنظیمات».
+function stlu_has_hub(): bool {
+	return function_exists( 'stlh_hub_page' );
+}
+
+function stlu_page_url(): string {
+	return admin_url( stlu_has_hub() ? 'admin.php?page=stland-updater' : 'options-general.php?page=stland-updater' );
+}
+
 add_action( 'admin_menu', function (): void {
+	if ( stlu_has_hub() ) {
+		add_submenu_page( 'stland-hub', 'به‌روزرسانی استوک لند', 'به‌روزرسانی', 'update_plugins', 'stland-updater', 'stlu_page' );
+		return;
+	}
 	add_options_page( 'به‌روزرسانی استوک لند', 'به‌روزرسانی استوک لند', 'update_plugins', 'stland-updater', 'stlu_page' );
 } );
 add_action( 'admin_menu', static function (): void {
@@ -449,7 +464,7 @@ add_action( 'admin_menu', static function (): void {
 }, 999 );
 
 add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), function ( array $links ): array {
-	array_unshift( $links, '<a href="' . esc_url( admin_url( 'options-general.php?page=stland-updater' ) ) . '">به‌روزرسانی</a>' );
+	array_unshift( $links, '<a href="' . esc_url( stlu_page_url() ) . '">به‌روزرسانی</a>' );
 	return $links;
 } );
 
@@ -459,7 +474,7 @@ function stlu_action_url( string $do, array $extra = [] ): string {
 
 function stlu_back( string $msg, bool $ok = true ): never {
 	set_transient( 'stlu_notice_' . get_current_user_id(), [ $msg, $ok ], 60 );
-	wp_safe_redirect( admin_url( 'options-general.php?page=stland-updater' ) );
+	wp_safe_redirect( stlu_page_url() );
 	exit;
 }
 
@@ -523,6 +538,22 @@ add_action( 'admin_post_stlu', function (): void {
 		case 'test':
 			set_transient( 'stlu_probe_' . get_current_user_id(), stlu_probe(), 300 );
 			stlu_back( 'آزمایش انجام شد — نتیجه پایین صفحه است.' );
+
+		case 'now':
+			if ( get_transient( 'stlu_auto_lock' ) ) {
+				stlu_back( 'یک به‌روزرسانی همین حالا در جریان است؛ چند دقیقه‌ی دیگر دوباره نگاه کنید.', false );
+			}
+			$GLOBALS['stlu_force'] = true;
+			delete_option( 'stlu_auto_last' );
+			do_action( 'stlu_auto_run' );
+			$last = (array) get_option( 'stlu_auto_last', [] );
+			$res  = (array) ( $last['result'] ?? [] );
+			if ( ! $res && empty( $last['fail'] ) ) {
+				stlu_back( 'همه‌ی افزونه‌ها به‌روزند.' );
+			}
+			$bad = (bool) array_filter( $res, static fn( $l ) => ! str_ends_with( (string) $l, ': ok' ) && ! str_contains( (string) $l, 'content only' ) );
+			$msg = $res ? implode( ' — ', array_map( 'strval', $res ) ) : (string) $last['fail'];
+			stlu_back( ( $bad ? 'به‌روزرسانی کامل نشد: ' : 'به‌روز شد: ' ) . $msg, ! $bad );
 
 		case 'auto':
 			update_option( STLU_OPT_AUTO, '1' === get_option( STLU_OPT_AUTO ) ? '' : '1' );

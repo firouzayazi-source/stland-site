@@ -504,7 +504,7 @@ function stlh_ipt_health_compute( array $rep ): array {
 /* ───── انواعِ نوشته (در پیشخوان دیده می‌شوند، Novo می‌خواند) ───── */
 
 add_action( 'init', static function (): void {
-	$base = [ 'public' => false, 'show_ui' => true, 'show_in_menu' => true, 'supports' => [ 'title', 'editor' ], 'capabilities' => [ 'create_posts' => 'do_not_allow' ], 'map_meta_cap' => true ];
+	$base = [ 'public' => false, 'show_ui' => true, 'show_in_menu' => 'stland-hub', 'supports' => [ 'title', 'editor' ], 'capabilities' => [ 'create_posts' => 'do_not_allow' ], 'map_meta_cap' => true ];
 	register_post_type( STLH_IPT_LEAD_PT, $base + [ 'label' => 'درخواست‌های فروشِ آیفون', 'menu_icon' => 'dashicons-money-alt' ] );
 	register_post_type( STLH_IPT_HR_PT, $base + [ 'label' => 'شناسنامه‌های سلامت', 'menu_icon' => 'dashicons-shield' ] );
 	register_post_type( STLH_IPT_VAL_PT, [ 'public' => false, 'show_ui' => false, 'label' => 'کارشناسی‌های قیمت' ] );

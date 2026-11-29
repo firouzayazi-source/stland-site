@@ -19,7 +19,7 @@ add_action( 'init', static function (): void {
 		'labels'       => [ 'name' => 'منتظرانِ گوشی', 'singular_name' => 'درخواستِ «خبرم کن»', 'menu_name' => 'منتظرانِ گوشی' ],
 		'public'       => false,
 		'show_ui'      => true,
-		'show_in_menu' => true,
+		'show_in_menu' => 'stland-hub',
 		'menu_icon'    => 'dashicons-bell',
 		'supports'     => [ 'title', 'editor' ],
 		'capabilities' => [ 'create_posts' => 'do_not_allow' ],

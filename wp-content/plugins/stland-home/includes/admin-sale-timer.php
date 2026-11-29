@@ -69,7 +69,7 @@ function stlh_timer_left( int $end ): string {
 }
 
 add_action( 'admin_menu', static function (): void {
-	add_submenu_page( 'edit.php?post_type=product', 'تایمرِ تخفیف', 'تایمرِ تخفیف', 'manage_woocommerce', 'stlh-sale-timer', 'stlh_timer_page' );
+	add_submenu_page( 'stland-hub', 'تایمرِ تخفیف', 'تایمرِ تخفیف', 'manage_woocommerce', 'stlh-sale-timer', 'stlh_timer_page' );
 } );
 
 add_action( 'admin_post_stlh_sale_display', static function (): void {
@@ -79,7 +79,7 @@ add_action( 'admin_post_stlh_sale_display', static function (): void {
 	check_admin_referer( 'stlh_sale_display' );
 	update_option( 'stlh_sale_display', 'amount' === ( $_POST['mode'] ?? '' ) ? 'amount' : 'percent', false );
 	stlh_timer_purge();
-	wp_safe_redirect( add_query_arg( [ 'page' => 'stlh-sale-timer', 'shown' => 1 ], admin_url( 'edit.php?post_type=product' ) ) );
+	wp_safe_redirect( add_query_arg( [ 'page' => 'stlh-sale-timer', 'shown' => 1 ], admin_url( 'admin.php' ) ) );
 	exit;
 } );
 
@@ -106,7 +106,7 @@ add_action( 'admin_post_stlh_sale_timer', static function (): void {
 		}
 	}
 	stlh_timer_purge();
-	wp_safe_redirect( add_query_arg( [ 'page' => 'stlh-sale-timer', 'done' => $done, 'cleared' => (int) $clear ], admin_url( 'edit.php?post_type=product' ) ) );
+	wp_safe_redirect( add_query_arg( [ 'page' => 'stlh-sale-timer', 'done' => $done, 'cleared' => (int) $clear ], admin_url( 'admin.php' ) ) );
 	exit;
 } );
 
