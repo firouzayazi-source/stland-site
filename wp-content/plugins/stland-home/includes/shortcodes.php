@@ -9,6 +9,7 @@ function stlh_sections(): array {
 		'categories' => 'دسته‌بندی‌ها',
 		'finder'     => 'آیفونِ من را پیدا کن (بودجه، مدل، باتری)',
 		'tools'      => 'ابزارهای رایگانِ آیفون (کارشناسی قیمت، سلامت، مقایسه)',
+		'tools2'     => 'بنرهای ابزارها — جایگاه دوم',
 		'sale'       => 'فروش ویژه (همه‌ی کالاهای تخفیف‌دار، نوارِ قرمز)',
 		'flash_deal' => 'پیشنهاد ویژه',
 		'rows'       => 'ردیف‌های محصول (آیفون نو، کارکرده، لوازم جانبی…)',
@@ -23,7 +24,18 @@ function stlh_sections(): array {
 function stlh_render_rows(): string {
 	if ( 'manual' !== stlh_opt( 'rows_source' ) ) {
 		// ردیف‌هایی که صاحب فروشگاه در تنظیمات چیده، به همان ترتیب؛ وگرنه خودکار از درخت
-		return implode( '', array_map( 'stlh_line_html', stlh_lines_effective() ) );
+		// بنرهای ابزاری که جایشان «زیرِ این ردیف» است (`tb_place` = `row:<دسته>`)
+		$out  = '';
+		$seen = [];
+		foreach ( stlh_lines_effective() as $line ) {
+			$out .= stlh_line_html( $line );
+			$c    = (int) ( $line['cat'] ?? 0 );
+			if ( $c && ! isset( $seen[ $c ] ) && function_exists( 'stlh_tools_slot' ) ) {
+				$seen[ $c ] = 1;
+				$out       .= stlh_tools_slot( 'row:' . $c );
+			}
+		}
+		return $out;
 	}
 	$out = '';
 	foreach ( stlh_lines( (string) stlh_opt( 'product_rows' ) ) as $row ) {
@@ -67,7 +79,7 @@ add_shortcode( 'stl_products', function ( $atts ): string {
 	return stlh_cached( 'products:' . wp_json_encode( $atts ), fn() => stlh_products( $atts ) );
 } );
 
-foreach ( [ 'banner', 'trust', 'categories', 'finder', 'tools', 'group', 'best', 'flash_deal', 'sale', 'social', 'faq', 'posts' ] as $part ) {
+foreach ( [ 'banner', 'trust', 'categories', 'finder', 'tools', 'tools2', 'group', 'best', 'flash_deal', 'sale', 'social', 'faq', 'posts' ] as $part ) {
 	add_shortcode( 'stl_' . $part, function () use ( $part ): string {
 		stlh_assets();
 		return stlh_section( $part );

@@ -80,6 +80,11 @@ function stlh_sanitize( mixed $in ): array {
 		$out[ $k ] = match ( true ) {
 			in_array( $k, [ 'banner_desktop', 'banner_mobile', 'flash_product', 'posts_count', 'group_limit', 'recent_span', 'recent_from' ], true ) => absint( $v ),
 			'band_colors' === $k                                                                         => stlh_sanitize_band_colors( (array) $v ),
+			'tb_style' === $k                                                                            => 'compact' === $v ? 'compact' : 'banner',
+			'tb_order' === $k                                                                            => implode( "\n", array_values( array_intersect( array_unique( stlh_lines( (string) $v ) ), [ 'price', 'health', 'compare', 'wheel' ] ) ) ),
+			'tb_place' === $k                                                                            => array_filter( array_map( static fn( $x ) => preg_match( '/^(a|b|row:\d+)$/', (string) $x ) ? (string) $x : '', array_intersect_key( (array) $v, array_flip( [ 'price', 'health', 'compare', 'wheel' ] ) ) ) ),
+			'tb_desk' === $k                                                                             => '4' === (string) $v ? '4' : '2',
+			'tb_mob' === $k                                                                              => 'stack' === $v ? 'stack' : 'slide',
 			'slides' === $k                                                                              => stlh_sanitize_slides( (array) $v ),
 			'slide_secs' === $k                                                                          => max( 3, min( 15, absint( $v ) ?: 5 ) ),
 			'banner_link' === $k                                                                         => esc_url_raw( (string) $v ),
@@ -116,7 +121,7 @@ function stlh_sanitize_band_colors( array $in ): array {
 	$out = [];
 	foreach ( $in as $key => $row ) {
 		$key = (string) $key;
-		if ( ! preg_match( '/^(sale|finder|best|group|cat:\d+)$/', $key ) || ! is_array( $row ) ) {
+		if ( ! preg_match( '/^(sale|finder|tools|best|group|cat:\d+)$/', $key ) || ! is_array( $row ) ) {
 			continue;
 		}
 		$out[ $key ] = empty( $row['on'] ) ? '' : (string) sanitize_hex_color( (string) ( $row['c'] ?? '' ) );
@@ -145,6 +150,41 @@ function stlh_row_band_colors( array $o ): void {
 	}
 	echo $html; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above
 	echo '<tr><td colspan="2"><p class="description" style="margin:0">بی تیکِ «رنگی» کراسول سفید و هماهنگ با قالب است. رنگِ نوشته خودکار انتخاب می‌شود: روی رنگِ تیره سفید، روی رنگِ روشن تیره. کارت‌های کالا همیشه سفید می‌مانند.</p></td></tr>';
+}
+
+/** بنرهای ابزارها: روشن/خاموش و ترتیب با کشیدن، جایگاهِ هر بنر، ستون‌های رایانه و حالتِ گوشی */
+function stlh_row_tool_banners( array $o ): void {
+	$names = [ 'price' => stlh_label( 'ipt_price_title' ), 'health' => stlh_label( 'ipt_health_title' ), 'compare' => stlh_label( 'ipt_compare_title' ), 'wheel' => stlh_label( 'wheel_title' ) ];
+	$on    = array_values( array_intersect( stlh_lines( (string) $o['tb_order'] ), array_keys( $names ) ) );
+	$keys  = array_merge( $on, array_values( array_diff( array_keys( $names ), $on ) ) );
+	$slots = [ 'a' => 'جایگاهِ اول (بخشِ «ابزارهای رایگانِ آیفون»)', 'b' => 'جایگاهِ دوم (بخشِ «بنرهای ابزارها — جایگاه دوم»)' ];
+	foreach ( function_exists( 'stlh_lines_effective' ) ? stlh_lines_effective() : [] as $l ) {
+		$t = get_term( (int) ( $l['cat'] ?? 0 ), 'product_cat' );
+		if ( $t instanceof WP_Term ) {
+			$slots[ 'row:' . $t->term_id ] = 'زیرِ ردیفِ «' . ( trim( (string) ( $l['title'] ?? '' ) ) ?: stlh_cat_name( $t ) ) . '»';
+		}
+	}
+	$place = (array) $o['tb_place'];
+	$items = '';
+	foreach ( $keys as $k ) {
+		$cur = (string) ( $place[ $k ] ?? 'a' );
+		$opt = '';
+		foreach ( $slots as $sv => $sl ) {
+			$opt .= '<option value="' . esc_attr( $sv ) . '"' . selected( $cur, $sv, false ) . '>' . esc_html( $sl ) . '</option>';
+		}
+		$items .= sprintf(
+			'<li class="stlh-sec" data-key="%1$s" style="flex-wrap:wrap"><span class="stlh-grip" aria-hidden="true">☰</span><label><input type="checkbox" %2$s> %3$s</label><select name="%4$s" style="max-width:100%%">%5$s</select></li>',
+			esc_attr( $k ), checked( in_array( $k, $on, true ), true, false ), esc_html( $names[ $k ] ), esc_attr( STLH_OPT . '[tb_place][' . $k . ']' ), $opt
+		);
+	}
+	$n = esc_attr( STLH_OPT );
+	echo '<tr><th scope="row">ظاهر</th><td><label style="margin-inline-end:14px"><input type="radio" name="' . $n . '[tb_style]" value="banner"' . checked( 'banner', (string) $o['tb_style'], false ) . '> بنرِ مستطیلیِ تصویری</label>'
+		. '<label><input type="radio" name="' . $n . '[tb_style]" value="compact"' . checked( 'compact', (string) $o['tb_style'], false ) . '> کارتِ کوچکِ شیشه‌ای (قبلی)</label></td></tr>';
+	echo '<tr><th scope="row">بنرها و جایگاهشان</th><td><ul class="stlh-sections" style="max-width:640px">' . $items . '</ul><input type="hidden" name="' . $n . '[tb_order]" value="' . esc_attr( (string) $o['tb_order'] ) . '">'
+		. '<p class="description">تیک = روشن؛ با کشیدن ترتیبِ نمایش عوض می‌شود. برای هر بنر جایش را انتخاب کنید — مثلاً دوتا در جایگاهِ اول و دوتا زیرِ ردیفِ «آیفون کارکرده». «جایگاهِ دوم» را در زبانه‌ی «کلی و سرعت» ← «ترتیب بخش‌ها» تیک بزنید و هر جا خواستید بکشید. ابزاری که در Novo خاموش است هیچ‌جا نشان داده نمی‌شود.</p></td></tr>';
+	$sel = static fn( string $key, array $choices ) => '<select name="' . $n . '[' . $key . ']">' . implode( '', array_map( static fn( $v, $l ) => '<option value="' . esc_attr( (string) $v ) . '"' . selected( (string) $o[ $key ], (string) $v, false ) . '>' . esc_html( $l ) . '</option>', array_keys( $choices ), $choices ) ) . '</select>';
+	echo '<tr><th scope="row">چیدمانِ رایانه</th><td>' . $sel( 'tb_desk', [ '2' => 'دوتا کنارِ هم (دو در دو)', '4' => 'چهارتا کنارِ هم در یک ردیف' ] ) . '<p class="description">یک بنرِ تنها همیشه تمام‌عرض است.</p></td></tr>';
+	echo '<tr><th scope="row">چیدمانِ گوشی</th><td>' . $sel( 'tb_mob', [ 'slide' => 'اسلایدی (کشیدنِ افقی)', 'stack' => 'زیرِ هم' ] ) . '</td></tr>';
 }
 
 /** بنرهای اسلایدی: هر کدام عکسِ رایانه، عکسِ گوشی (اختیاری)، پیوند و متنِ جایگزین؛ حداکثر ۸ */
@@ -547,6 +587,11 @@ function stlh_settings_page(): void {
 			<h2>رنگِ کراسول‌ها</h2>
 			<table class="form-table" role="presentation">
 				<?php stlh_row_band_colors( $o ); ?>
+			</table>
+
+			<h2>بنرهای ابزارها (کارشناسی، سلامت، مقایسه، گردونه)</h2>
+			<table class="form-table" role="presentation">
+				<?php stlh_row_tool_banners( $o ); ?>
 			</table>
 
 			<h2>نوار اعتماد</h2>

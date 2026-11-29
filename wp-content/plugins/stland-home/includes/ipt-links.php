@@ -48,29 +48,107 @@ function stlh_ipt_icon( string $tool, int $s = 24 ): string {
 /* ───── بخشِ صفحه‌ی اصلی ───── */
 
 function stlh_tools(): string {
+	return stlh_tools_slot( 'a' );
+}
+
+/** جایگاهِ دومِ بنرها — بخشی جدا در «ترتیبِ بخش‌ها» */
+function stlh_tools2(): string {
+	return stlh_tools_slot( 'b' );
+}
+
+/** ابزارهای روشن به ترتیبِ تنظیمات (`tb_order`) که جایشان `$slot` است */
+function stlh_tools_for( string $slot ): array {
 	$links = stlh_ipt_links();
+	$place = (array) stlh_opt( 'tb_place' );
+	$out   = [];
+	foreach ( stlh_lines( (string) stlh_opt( 'tb_order' ) ) as $t ) {
+		if ( isset( $links[ $t ] ) && ( (string) ( $place[ $t ] ?? 'a' ) ) === $slot ) {
+			$out[ $t ] = $links[ $t ];
+		}
+	}
+	return $out;
+}
+
+/**
+ * یک جایگاهِ بنرها (صاحب فروشگاه، ۹ آذر ۱۴۰۵: «۴ بنرِ شکیلِ مستطیلی و باریک؛ تکی، دوتایی، چهارتا کنارِ هم، دوتا این‌جا دوتا پایین‌تر»).
+ * عکسِ هر بنر (`assets/tools/tb-<ابزار>.webp`) فقط تصویرِ سمتِ راست است؛ عنوان/توضیح/دکمه نوشته‌ی واقعی و از `stlh_label()`.
+ */
+function stlh_tools_slot( string $slot ): string {
+	$links = stlh_tools_for( $slot );
 	if ( ! $links ) {
 		return '';
 	}
-	[ $bc, $bs, $bcss ] = stlh_band( 'tools' );
-	$cards = '';
-	foreach ( $links as $t => [ $title, $desc, $url ] ) {
-		$cards .= '<a class="stlh-tl-c stlh-tl-' . $t . '" href="' . esc_url( $url ) . '">'
-			. '<span class="stlh-tl-ic">' . stlh_ipt_icon( $t ) . '</span>'
-			. '<span class="stlh-tl-tx"><b>' . esc_html( $title ) . '</b><small>' . esc_html( $desc ) . '</small></span>'
-			. '<span class="stlh-tl-go">' . esc_html( stlh_label( 'tools_go' ) ) . ' <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span></a>';
+	$id = 'a' === $slot ? 'stlh-tools' : 'stlh-tools-' . preg_replace( '/[^a-z0-9]/', '', $slot );
+	if ( 'compact' === stlh_opt( 'tb_style' ) ) {
+		[ $bc, $bs, $bcss ] = stlh_band( 'tools' );
+		$cards = '';
+		foreach ( $links as $t => [ $title, $desc, $url ] ) {
+			$cards .= '<a class="stlh-tl-c stlh-tl-' . $t . '" href="' . esc_url( $url ) . '">'
+				. '<span class="stlh-tl-ic">' . stlh_ipt_icon( $t ) . '</span>'
+				. '<span class="stlh-tl-tx"><b>' . esc_html( $title ) . '</b><small>' . esc_html( $desc ) . '</small></span>'
+				. '<span class="stlh-tl-go">' . esc_html( stlh_label( 'tools_go' ) ) . ' <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span></a>';
+		}
+		return '<style>' . stlh_tools_css( $id ) . $bcss . '</style>'
+			. '<section class="st-pr-wrapper stlh-tl-band' . $bc . '"' . $bs . ' id="' . esc_attr( $id ) . '"><div class="st-pr-container stlh-tl">'
+			. '<h2 class="st-sr-only">' . esc_html( stlh_label( 'tools_title' ) ) . '</h2>'
+			. '<div class="stlh-tl-g">' . $cards . '</div></div></section>';
 	}
-	return '<style>' . stlh_tools_css() . $bcss . '</style>'
-		. '<section class="st-pr-wrapper stlh-tl-band' . $bc . '"' . $bs . ' id="stlh-tools"><div class="st-pr-container stlh-tl">'
-		// بی عنوان و زیرعنوان (صاحب فروشگاه، ۸ آذر: «فاصله کمتر شود»)؛ عنوان فقط برای صفحه‌خوان
+	$n     = count( $links );
+	$cols  = 1 === $n ? 1 : ( '4' === stlh_opt( 'tb_desk' ) ? min( 4, $n ) : 2 );
+	$cards = '';
+	foreach ( $links as $t => [ $title ] ) {
+		$cards .= '<a class="stlh-tb stlh-tb-' . $t . '" href="' . esc_url( $links[ $t ][2] ) . '">'
+			. '<img class="stlh-tb-art" src="' . esc_url( STLH_URL . 'assets/tools/tb-' . $t . '.webp?v=' . STLH_VER ) . '" width="458" height="307" alt="" loading="lazy" decoding="async">'
+			. '<span class="stlh-tb-tx"><b>' . esc_html( $title ) . '</b><small>' . esc_html( stlh_label( 'tb_' . $t . '_desc' ) ) . '</small>'
+			. '<span class="stlh-tb-btn">' . esc_html( stlh_label( 'tb_' . $t . '_btn' ) ) . '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></span></span></a>';
+	}
+	return '<style>' . stlh_tb_css() . '</style>'
+		. '<section class="st-pr-wrapper stlh-tb-wrap" id="' . esc_attr( $id ) . '"><div class="st-pr-container">'
 		. '<h2 class="st-sr-only">' . esc_html( stlh_label( 'tools_title' ) ) . '</h2>'
-		. '<div class="stlh-tl-g">' . $cards . '</div></div></section>';
+		. '<div class="stlh-tb-g stlh-tb-c' . $cols . ( 'slide' === stlh_opt( 'tb_mob' ) && $n > 1 ? ' stlh-tb-slide' : '' ) . '">' . $cards . '</div></div></section>';
 }
 
-function stlh_tools_css(): string {
+/** سبکِ بنرها — داخلِ خودِ خروجیِ هر جایگاه (قاعده‌ی LiteSpeed؛ هر بخش جدا در حافظه‌ی موقت است) */
+function stlh_tb_css(): string {
+	return '.stlh-tb-wrap{padding-top:4px!important;padding-bottom:10px!important}'
+		. '.stlh-tb-wrap>.st-pr-container{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;overflow:visible!important}'
+		. '.stlh-tb-g{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}.stlh-tb-c1{grid-template-columns:1fr}.stlh-tb-c3{grid-template-columns:repeat(3,minmax(0,1fr))}.stlh-tb-c4{grid-template-columns:repeat(4,minmax(0,1fr))}'
+		. '.stlh-tb{position:relative;isolation:isolate;display:flex;align-items:center;min-width:0;min-height:168px;padding:20px 24px;border-radius:22px;overflow:hidden;text-decoration:none!important;color:#fff!important;'
+		. 'box-shadow:0 18px 34px -22px rgba(2,6,23,.75),inset 0 1px 0 rgba(255,255,255,.12);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}'
+		. '.stlh-tb::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid rgba(255,255,255,.1);pointer-events:none;z-index:3}'
+		. '.stlh-tb:hover{transform:translateY(-3px);box-shadow:0 26px 40px -24px rgba(2,6,23,.85),inset 0 1px 0 rgba(255,255,255,.16)}'
+		. '.stlh-tb-health{background:linear-gradient(160deg,#1f2f3e 0%,#131f29 52%,#0c1218 100%)}'
+		. '.stlh-tb-price{background:linear-gradient(160deg,#2f6450 0%,#16413a 55%,#0e322b 100%)}'
+		. '.stlh-tb-compare{background:linear-gradient(160deg,#0f3658 0%,#05203a 55%,#010f1d 100%)}'
+		. '.stlh-tb-wheel{background:linear-gradient(155deg,#a65d22 0%,#5c3210 50%,#2a1608 100%)}'
+		. '.stlh-tb-art{position:absolute;top:0;right:0;height:100%!important;width:auto!important;max-width:56%!important;object-fit:cover;object-position:72% center;margin:0!important;z-index:0;'
+		. '-webkit-mask-image:linear-gradient(to right,transparent 0,#000 34%);mask-image:linear-gradient(to right,transparent 0,#000 34%);transition:transform .5s cubic-bezier(.2,.8,.2,1);transform-origin:right center}'
+		. '.stlh-tb:hover .stlh-tb-art{transform:scale(1.04)}'
+		. '.stlh-tb-tx{position:relative;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:56%;margin-inline-start:auto;text-align:right}'
+		. '.stlh-tb-tx b{font-size:22px;line-height:1.35;font-weight:900;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.35)}'
+		. '.stlh-tb-tx small{font-size:13px;line-height:1.75;font-weight:500;color:rgba(255,255,255,.78)}'
+		. '.stlh-tb-btn{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:7px 16px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;'
+		. 'border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.06);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .2s,border-color .2s}'
+		. '.stlh-tb-btn svg{width:16px;height:16px;flex:0 0 16px}.stlh-tb:hover .stlh-tb-btn{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.6)}'
+		. '.stlh-tb-c1 .stlh-tb{min-height:190px}.stlh-tb-c1 .stlh-tb-tx{max-width:60%}'
+		. '.stlh-tb-c3 .stlh-tb,.stlh-tb-c4 .stlh-tb{min-height:250px;padding:20px 18px;align-items:flex-start}.stlh-tb-c3 .stlh-tb-tx,.stlh-tb-c4 .stlh-tb-tx{max-width:100%;margin-inline-start:0}'
+		. '.stlh-tb-c3 .stlh-tb-tx b,.stlh-tb-c4 .stlh-tb-tx b{font-size:19px}'
+		. '.stlh-tb-c3 .stlh-tb-art,.stlh-tb-c4 .stlh-tb-art{top:auto;bottom:0;right:auto;left:0;height:58%!important;max-width:78%!important;object-position:right bottom;transform-origin:left bottom;'
+		. '-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 40%),linear-gradient(to left,transparent 0,#000 30%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,transparent 0,#000 40%),linear-gradient(to left,transparent 0,#000 30%);mask-composite:intersect}'
+		. '@media(max-width:1024px){.stlh-tb-c3,.stlh-tb-c4{grid-template-columns:repeat(2,minmax(0,1fr))}.stlh-tb-c3 .stlh-tb,.stlh-tb-c4 .stlh-tb{min-height:168px;padding:20px 22px;align-items:center}'
+		. '.stlh-tb-c3 .stlh-tb-tx,.stlh-tb-c4 .stlh-tb-tx{max-width:56%;margin-inline-start:auto}.stlh-tb-c3 .stlh-tb-tx,.stlh-tb-c4 .stlh-tb-tx{margin-inline-start:auto}.stlh-tb-c3 .stlh-tb-art,.stlh-tb-c4 .stlh-tb-art{height:100%!important;max-width:56%!important;top:0;bottom:auto;left:auto;right:0;object-position:72% center;transform-origin:right center;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 34%);-webkit-mask-composite:source-over;mask-image:linear-gradient(to right,transparent 0,#000 34%);mask-composite:add}}'
+		. '@media(max-width:700px){.stlh-tb-g{grid-template-columns:1fr!important;gap:10px}'
+		. '.stlh-tb{min-height:132px!important;padding:14px 16px!important;border-radius:18px;align-items:center!important}.stlh-tb-tx{max-width:54%!important;gap:3px}.stlh-tb-tx b{font-size:17px!important}.stlh-tb-tx small{font-size:11.5px;line-height:1.6}'
+		. '.stlh-tb-btn{position:static!important;margin-top:5px!important;padding:5px 12px;font-size:12px}.stlh-tb-art{height:100%!important;top:0!important;opacity:1!important;max-width:50%!important}'
+		. '.stlh-tb-slide{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px;scroll-padding:0 16px}'
+		. '.stlh-tb-slide::-webkit-scrollbar{display:none}.stlh-tb-slide>.stlh-tb{flex:0 0 86%;scroll-snap-align:start}}'
+		. '@media(prefers-reduced-motion:reduce){.stlh-tb,.stlh-tb-art{transition:none}.stlh-tb:hover,.stlh-tb:hover .stlh-tb-art{transform:none}}';
+}
+
+function stlh_tools_css( string $id = 'stlh-tools' ): string {
 	// شیشه‌ایِ سبک، فشرده و نزدیک به دسته‌ها (صاحب فروشگاه، ۸ آذر): رایانه ۴ ستون، گوشی ۲×۲
-	return '#stlh-tools{padding-top:0!important;padding-bottom:8px!important}'
-		. '#stlh-tools:not(.st-band)>.stlh-tl{background:transparent!important;border:0!important;padding:0!important;border-radius:0!important;overflow:visible!important}'
+	return '#' . $id . '{padding-top:0!important;padding-bottom:8px!important}'
+		. '#' . $id . ':not(.st-band)>.stlh-tl{background:transparent!important;border:0!important;padding:0!important;border-radius:0!important;overflow:visible!important}'
 		. '.stlh-tl{margin:0 auto!important}'
 		. '.stlh-tl-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}'
 		. '.stlh-tl-c{position:relative;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:16px;min-width:0;text-decoration:none!important;color:#0f172a!important;'
