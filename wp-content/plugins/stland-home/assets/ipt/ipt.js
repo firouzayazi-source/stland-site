@@ -133,8 +133,13 @@ function _ivModelById(id){var l=_ivS.data.models||[];for(var i=0;i<l.length;i++)
 function _ivCoeffOptions(cat){return (_ivS.data.coefficients[cat]||[])}
 function _ivHaptic(){try{var tg=window._slTg;if(tg&&tg.HapticFeedback&&tg.HapticFeedback.selectionChanged)tg.HapticFeedback.selectionChanged()}catch(e){}}
 
+/* «کارشناسیِ سریع» (تنظیمِ Novo): فقط پرسش‌هایی که قیمت را واقعاً جابه‌جا می‌کنند — رنگ، پارت، سری اصالت، کابل، شهر و
+   صفحه‌ی خلاصه رد می‌شوند؛ رجیستری فقط برای مدلی که معنا دارد (سری ۱۳ به بالا). */
+var _IV_QUICK_SKIP={color:1,part:1,grade:1,cable:1,city:1,summary:1};
 function _ivStepSkip(stepId){
   var s=_ivS;
+  if(s.data&&s.data.quick&&_IV_QUICK_SKIP[stepId])return true;
+  if(stepId==='reg'&&s.data&&s.data.quick&&s.data.registry_ask&&s.model_id&&s.data.registry_ask[String(s.model_id)]===false)return true;
   if(stepId==='color')return !_ivColorsFor(s.model_id).length;
   if(stepId==='part'){var m=_ivModelById(s.model_id);return !(m&&(m.dual_sim_parts||'').trim())}
   /* مرحله‌ای که از پل «سلامت آیفون» با جواب مطمئن پر شده — دوباره پرسیده نمی‌شه
@@ -580,6 +585,16 @@ function _ivScoreGaugeSvg(score,color){
     '<circle cx="32" cy="32" r="'+r+'" class="sl-iv-gauge-fg" style="stroke:'+color+';stroke-dasharray:'+c+';stroke-dashoffset:'+c+'" data-target-offset="'+off+'"></circle>'+
     '</svg>';
 }
+/* «چرا این قیمت؟» — هر کسری یا افزوده با مبلغش، تا مشتری ببیند حساب روشن است */
+function _ivReasonsHtml(result){
+  var rows=(result.contributions||[]).filter(function(c){return c&&c.amount&&c.label});
+  if(!rows.length)return '';
+  rows.sort(function(a,b){return a.amount-b.amount});
+  return '<div class="sl-iv-why" id="iv-why"><div class="sl-iv-why-t">چرا این قیمت؟</div>'+
+    rows.slice(0,8).map(function(c){
+      return '<div class="sl-iv-why-r"><span>'+esc(c.label)+'</span><b class="'+(c.amount<0?'neg':'pos')+'">'+(c.amount<0?'−':'+')+' '+fmt(Math.abs(c.amount))+'</b></div>';
+    }).join('')+'</div>';
+}
 function _ivRenderReveal(result){
   var b=_accBody();if(!b)return;
   var vColor=_IV_VERDICT_COLOR[result.verdict_emoji]||'#38BDF8';
@@ -612,10 +627,13 @@ function _ivRenderReveal(result){
       '<div class="sl-iv-tier main">'+
         '<div class="sl-iv-tier-l">⚖️ قیمت منصفانه (برای دستگاه شما)</div>'+
         '<div class="sl-iv-tier-v big">💰 <span id="iv-fair-num">۰</span><small>تومان</small></div>'+
+        (result.price_low&&result.price_high&&result.price_high>result.price_low?'<div class="sl-iv-tier-s" id="iv-range">بازه: '+fmt(result.price_low)+' تا '+fmt(result.price_high)+' تومان — قیمت قطعی پس از بازدید</div>':'')+
       '</div>'+
+      _ivReasonsHtml(result)+
       '<div class="sl-iv-tier offer">'+
         '<div class="sl-iv-tier-l">🏬 پیشنهاد نقدی Stland</div>'+
         '<div class="sl-iv-tier-v">💰 <span id="iv-buy-num">۰</span><small>تومان</small></div>'+
+        (result.offer_hours?'<div class="sl-iv-tier-s">این پیشنهاد تا '+faNum(String(result.offer_hours))+' ساعت معتبر است</div>':'')+
       '</div>'+
       '<div class="sl-iv-score-row">'+
         '<div class="sl-iv-gauge">'+_ivScoreGaugeSvg(result.score,vColor)+'<div class="sl-iv-gauge-num">'+faNum(String(result.score))+'</div></div>'+

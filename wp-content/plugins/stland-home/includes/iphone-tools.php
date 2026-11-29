@@ -64,7 +64,7 @@ function stlh_ipt_cfg(): array {
 		'prices'           => $push['prices'] ?? stlh_ipt_default_prices( $mod['models'], $dp['prices'] ),
 		'unregistered_pct' => $push['unregistered_pct'] ?? array_column( array_filter( $dp['prices'], static fn( $r ) => null !== $r['unregistered_pct'] ), 'unregistered_pct', 'model' ),
 		'modifiers'        => (array) ( $push['modifiers'] ?? [] ),
-		'settings'         => array_merge( [ 'fx_sensitivity' => 0.5, 'usd_rate' => 0, 'buy_pct' => 90, 'price' => true, 'health' => true, 'compare' => true ], (array) ( $push['settings'] ?? [] ) ),
+		'settings'         => array_merge( [ 'fx_sensitivity' => 0.5, 'usd_rate' => 0, 'buy_pct' => 90, 'price' => true, 'health' => true, 'compare' => true, 'quick' => false, 'range_pct' => 0, 'offer_hours' => 0 ], (array) ( $push['settings'] ?? [] ) ),
 		'health'           => array_merge( $hi, (array) ( $push['health'] ?? [] ) ),
 		'spec_fields'      => $push['spec_fields'] ?? $sp['fields'],
 		'specs'            => array_merge( (array) $sp['specs'], (array) ( $push['specs'] ?? [] ) ),
@@ -153,6 +153,14 @@ function stlh_ipt_catalog(): array {
 	return $cat;
 }
 
+/** «با رجیستر / بدون رجیستر» برای این مدل معنا دارد؟ سری ۱۳ به بالا؛ سری‌های بی‌شماره (SE، Duo…) از ۲۰۲۱ — همان قاعده‌ی Novo */
+function stlh_ipt_registry_matters( string $series, string $year ): bool {
+	if ( preg_match( '/(\d{1,2})/', $series, $m ) && ! preg_match( '/se/i', $series ) ) {
+		return (int) $m[1] >= 13;
+	}
+	return (int) $year >= 2021;
+}
+
 function stlh_ipt_model( int $id ): ?array {
 	return stlh_ipt_catalog()['models'][ $id ] ?? null;
 }
@@ -237,7 +245,25 @@ function stlh_ipt_modifier( string $dim, string $key, array $model ): float {
 	return 0.0;
 }
 
-/** موتورِ قیمت — `pricing_engine.price` عیناً (درصدها جمع می‌شوند، نه ضرب) */
+/**
+ * مبلغِ ثابتِ یک گزینه (تومان، علامت‌دار) از همان نردبان: مدل ← سری ← سراسری. `null` = مبلغی گفته نشده (درصد به کار می‌رود).
+ * صاحب فروشگاه، ۱۰ آذر ۱۴۰۵: «هزینه‌ی رجیستری مبلغ است، نه درصد؛ حافظه فرقی نمی‌کند».
+ */
+function stlh_ipt_modifier_amt( string $dim, string $key, array $model ): ?float {
+	foreach ( [ [ 'model', $model['name'] ], [ 'series', $model['series_name'] ], [ 'global', '' ] ] as [ $scope, $name ] ) {
+		foreach ( stlh_ipt_cfg()['modifiers'] as $m ) {
+			if ( ( $m['dim'] ?? '' ) === $dim && ( $m['key'] ?? '' ) === $key && ( $m['scope'] ?? 'global' ) === $scope && ( 'global' === $scope || ( $m['name'] ?? '' ) === $name ) && 0.0 !== (float) ( $m['amt'] ?? 0 ) ) {
+				return (float) $m['amt'];
+			}
+		}
+	}
+	return null;
+}
+
+/**
+ * موتورِ قیمت — `pricing_engine.price` (درصدها جمع می‌شوند، نه ضرب) به‌اضافه‌ی «کسریِ مبلغی»: گزینه‌ای که مبلغِ ثابت دارد
+ * (`amount` در ضریب، `amt` در درصدهای مدل/سری) همان تومان را کم و زیاد می‌کند و درصدش در قیمت به کار نمی‌رود.
+ */
 function stlh_ipt_price( array $model, array $cap, array $sel, string $part, string $color ): array {
 	$cfg    = stlh_ipt_cfg();
 	$base   = $cap['base'];
@@ -252,22 +278,33 @@ function stlh_ipt_price( array $model, array $cap, array $sel, string $part, str
 		[ 'label' => 'دادهٔ بازار Stland', 'pct' => round( $market, 2 ), 'amount' => $amt( $market ) ],
 		[ 'label' => 'عرضه و تقاضای مدل', 'pct' => round( $demand, 2 ), 'amount' => $amt( $demand ) ],
 	];
-	$cond = 0.0;
+	$cond  = 0.0;
+	$fixed = 0.0;
+	// یک سهم: مبلغِ ثابت اگر گفته شده، وگرنه درصد
+	$add = static function ( string $label, float $p, ?float $a, string $cat = '' ) use ( &$cond, &$fixed, &$contrib, $amt ): void {
+		$row = [ 'label' => $label ];
+		if ( '' !== $cat ) {
+			$row['category'] = $cat;
+		}
+		if ( null !== $a ) {
+			$fixed    += $a;
+			$contrib[] = $row + [ 'pct' => 0.0, 'amount' => stlh_r1000( $a ), 'fixed' => true ];
+			return;
+		}
+		$cond     += $p;
+		$contrib[] = $row + [ 'pct' => $p, 'amount' => $amt( $p ) ];
+	};
 	if ( '' !== $part ) {
-		$p = stlh_ipt_modifier( 'part', $part, $model );
 		$label = '';
 		foreach ( (array) $cfg['parts'] as $pp ) {
 			if ( ( $pp['code'] ?? '' ) === $part ) {
 				$label = (string) $pp['label'];
 			}
 		}
-		$cond     += $p;
-		$contrib[] = [ 'label' => 'پارت (' . ( $label ?: $part ) . ')', 'pct' => $p, 'amount' => $amt( $p ) ];
+		$add( 'پارت (' . ( $label ?: $part ) . ')', stlh_ipt_modifier( 'part', $part, $model ), stlh_ipt_modifier_amt( 'part', $part, $model ) );
 	}
 	if ( '' !== $color ) {
-		$p         = stlh_ipt_modifier( 'color', $color, $model );
-		$cond     += $p;
-		$contrib[] = [ 'label' => 'رنگ (' . $color . ')', 'pct' => $p, 'amount' => $amt( $p ) ];
+		$add( 'رنگ (' . $color . ')', stlh_ipt_modifier( 'color', $color, $model ), stlh_ipt_modifier_amt( 'color', $color, $model ) );
 	}
 	$coefs = stlh_ipt_coefs();
 	foreach ( $sel as $cat => $keys ) {
@@ -276,17 +313,26 @@ function stlh_ipt_price( array $model, array $cap, array $sel, string $part, str
 			if ( ! $c ) {
 				continue;
 			}
-			$p         = in_array( $cat, [ 'grade', 'registry' ], true ) ? stlh_ipt_modifier( $cat, $k, $model ) : (float) $c['percent'];
-			$cond     += $p;
-			$contrib[] = [ 'label' => (string) $c['option_label'], 'category' => $cat, 'pct' => $p, 'amount' => $amt( $p ) ];
+			$ladder = in_array( $cat, [ 'grade', 'registry' ], true );
+			$a      = $ladder ? stlh_ipt_modifier_amt( $cat, $k, $model ) : null;
+			if ( null === $a && 0.0 !== (float) ( $c['amount'] ?? 0 ) ) {
+				$a = (float) $c['amount'];
+			}
+			$add( (string) $c['option_label'], $ladder ? stlh_ipt_modifier( $cat, $k, $model ) : (float) $c['percent'], $a, (string) $cat );
 		}
 	}
 	$wide  = $fx + $market + $demand;
 	$total = $wide + $cond;
-	$fair  = max( 0, stlh_r1000( $base * ( 1 + $total / 100 ) ) );
+	$fair  = max( 0, stlh_r1000( $base * ( 1 + $total / 100 ) + $fixed ) );
+	// بازه‌ی «قیمتِ قطعی پس از بازدید»: ± درصدِ تنظیم، گرد به صد هزار؛ صفر = یک عدد
+	$rp    = max( 0.0, min( 20.0, (float) ( $cfg['settings']['range_pct'] ?? 0 ) ) );
+	$r100k = static fn( float $x, bool $up ): int => (int) ( $up ? ceil( $x / 100000 ) : floor( $x / 100000 ) ) * 100000;
 	return [
 		'market_price'  => max( 0, stlh_r1000( $base * ( 1 + $wide / 100 ) ) ),
 		'fair_price'    => $fair,
+		'price_low'     => $rp > 0 ? max( 0, $r100k( $fair * ( 1 - $rp / 100 ), false ) ) : $fair,
+		'price_high'    => $rp > 0 ? $r100k( $fair * ( 1 + $rp / 100 ), true ) : $fair,
+		'fixed_amount'  => stlh_r1000( $fixed ),
 		// پیشنهادِ نقدی = درصدی از قیمتِ منصفانه (صاحب فروشگاه، ۶ آذر؛ در ربات «مرجعِ خرید» جدا بود)
 		'buy_price'     => max( 0, stlh_r1000( $fair * (float) $cfg['settings']['buy_pct'] / 100 ) ),
 		'fx_pct'        => round( $fx, 2 ),
@@ -575,7 +621,7 @@ add_action( 'rest_api_init', static function (): void {
 			$coefs[ $c ] = array_values( array_map( static fn( $r ) => [ 'option_key' => $r['option_key'], 'option_label' => $r['option_label'], 'percent' => (float) $r['percent'], 'sort_order' => (int) ( $r['sort_order'] ?? 0 ) ], $rows ) );
 		}
 		$parts = array_map( static fn( $p, $i ) => [ 'id' => $i + 1, 'code' => (string) $p['code'], 'label' => (string) $p['label'] ], (array) stlh_ipt_cfg()['parts'], array_keys( (array) stlh_ipt_cfg()['parts'] ) );
-		return [ 'ok' => true, 'series' => $series, 'models' => $models, 'storages' => (object) $storages, 'colors' => (object) $colors, 'parts' => $parts, 'coefficients' => $coefs, 'grade_stop_keys' => stlh_ipt_cfg()['grade_stop_keys'], 'registry_pricing' => (object) array_fill_keys( array_map( 'strval', array_column( $models, 'id' ) ), true ) ];
+		return [ 'ok' => true, 'series' => $series, 'models' => $models, 'storages' => (object) $storages, 'colors' => (object) $colors, 'parts' => $parts, 'coefficients' => $coefs, 'grade_stop_keys' => stlh_ipt_cfg()['grade_stop_keys'], 'quick' => ! empty( stlh_ipt_cfg()['settings']['quick'] ), 'registry_ask' => (object) array_combine( array_map( 'strval', array_column( $models, 'id' ) ), array_map( static fn( $m ) => stlh_ipt_registry_matters( (string) ( $cat['models'][ $m['id'] ]['series_name'] ?? '' ), (string) $m['series'] ), $models ) ), 'registry_pricing' => (object) array_fill_keys( array_map( 'strval', array_column( $models, 'id' ) ), true ) ];
 	} );
 
 	stlh_ipt_route( '/iphone/grades', 'GET', static function ( WP_REST_Request $r ) {
@@ -637,6 +683,9 @@ add_action( 'rest_api_init', static function (): void {
 			'market_price'    => $pr['market_price'],
 			'fair_price'      => $pr['fair_price'],
 			'buy_price'       => $pr['buy_price'],
+			'price_low'       => $pr['price_low'],
+			'price_high'      => $pr['price_high'],
+			'offer_hours'     => max( 0, min( 720, (int) ( stlh_ipt_cfg()['settings']['offer_hours'] ?? 0 ) ) ),
 			'score'           => $sc['score'],
 			'score_breakdown' => $sc['breakdown'],
 			'verdict_emoji'   => $sc['verdict_emoji'],
