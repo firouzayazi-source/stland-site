@@ -62,22 +62,34 @@ function stlh_tools(): string {
 	}
 	return '<style>' . stlh_tools_css() . $bcss . '</style>'
 		. '<section class="st-pr-wrapper stlh-tl-band' . $bc . '"' . $bs . ' id="stlh-tools"><div class="st-pr-container stlh-tl">'
-		. stlh_section_head( stlh_label( 'tools_title' ), stlh_label( 'tools_sub' ) )
+		// بی عنوان و زیرعنوان (صاحب فروشگاه، ۸ آذر: «فاصله کمتر شود»)؛ عنوان فقط برای صفحه‌خوان
+		. '<h2 class="st-sr-only">' . esc_html( stlh_label( 'tools_title' ) ) . '</h2>'
 		. '<div class="stlh-tl-g">' . $cards . '</div></div></section>';
 }
 
 function stlh_tools_css(): string {
-	return '.stlh-tl{margin:0 auto!important}'
-		. '.stlh-tl-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}'
-		. '.stlh-tl-c{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;background:#fff;border:1px solid #e8edf5;text-decoration:none!important;color:#0f172a!important;box-shadow:0 10px 26px -22px rgba(15,23,42,.6);transition:transform .15s,box-shadow .15s;min-width:0}'
-		. '.stlh-tl-c:hover{transform:translateY(-2px);box-shadow:0 16px 30px -20px rgba(15,23,42,.55)}'
-		. '.stlh-tl-ic{flex:0 0 46px;width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center}'
-		. '.stlh-tl-price .stlh-tl-ic{background:#ecfdf5;color:#059669}.stlh-tl-health .stlh-tl-ic{background:#fef2f2;color:#dc2626}.stlh-tl-compare .stlh-tl-ic{background:#eff6ff;color:#1d4ed8}.stlh-tl-wheel .stlh-tl-ic{background:#fff7ed;color:#ea580c}'
-		. '.stlh-tl-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px;line-height:1.55}'
-		. '.stlh-tl-tx b{font-size:15px;font-weight:900;color:#0f172a}.stlh-tl-tx small{font-size:12.5px;color:#64748b;font-weight:500}'
-		. '.stlh-tl-go{flex:0 0 auto;display:flex;align-items:center;gap:2px;font-size:12.5px;font-weight:800;color:#1d4ed8;white-space:nowrap}'
-		. '@media(max-width:820px){.stlh-tl-g{grid-template-columns:1fr;gap:8px}.stlh-tl-c{padding:11px 12px;border-radius:15px}.stlh-tl-ic{flex-basis:40px;width:40px;height:40px;border-radius:12px}'
-		. '.stlh-tl-ic svg{width:21px;height:21px}.stlh-tl-tx b{font-size:14px}.stlh-tl-tx small{font-size:12px}.stlh-tl-go{font-size:0}.stlh-tl-go svg{width:16px;height:16px}}';
+	// شیشه‌ایِ سبک، فشرده و نزدیک به دسته‌ها (صاحب فروشگاه، ۸ آذر): رایانه ۴ ستون، گوشی ۲×۲
+	return '#stlh-tools{padding-top:0!important;padding-bottom:8px!important}'
+		. '#stlh-tools:not(.st-band)>.stlh-tl{background:transparent!important;border:0!important;padding:0!important;border-radius:0!important;overflow:visible!important}'
+		. '.stlh-tl{margin:0 auto!important}'
+		. '.stlh-tl-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}'
+		. '.stlh-tl-c{position:relative;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:16px;min-width:0;text-decoration:none!important;color:#0f172a!important;'
+		. 'background:linear-gradient(135deg,rgba(255,255,255,.86),rgba(248,250,252,.62));-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);'
+		. 'border:1px solid rgba(15,23,42,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 8px 22px -18px rgba(15,23,42,.55);transition:transform .15s,box-shadow .15s,border-color .15s}'
+		. '.stlh-tl-c:hover{transform:translateY(-2px);border-color:rgba(29,78,216,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 14px 26px -18px rgba(29,78,216,.5)}'
+		. '.stlh-tl-ic{flex:0 0 40px;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}'
+		. '.stlh-tl-ic svg{width:20px;height:20px}'
+		. '.stlh-tl-price .stlh-tl-ic{background:linear-gradient(135deg,#ecfdf5,#d1fae5);color:#059669}.stlh-tl-health .stlh-tl-ic{background:linear-gradient(135deg,#fef2f2,#fee2e2);color:#dc2626}'
+		. '.stlh-tl-compare .stlh-tl-ic{background:linear-gradient(135deg,#eff6ff,#dbeafe);color:#1d4ed8}.stlh-tl-wheel .stlh-tl-ic{background:linear-gradient(135deg,#fff7ed,#ffedd5);color:#ea580c}'
+		. '.stlh-tl-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.5}'
+		. '.stlh-tl-tx b{font-size:14px;font-weight:900;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+		. '.stlh-tl-tx small{font-size:11.5px;color:#64748b;font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}'
+		. '.stlh-tl-go{flex:0 0 auto;display:flex;align-items:center;font-size:0;color:#1d4ed8}.stlh-tl-go svg{width:16px;height:16px}'
+		. '.st-band .stlh-tl-c{background:rgba(255,255,255,.82);border-color:rgba(255,255,255,.6)}'
+		. '@media(max-width:1024px){.stlh-tl-g{grid-template-columns:repeat(2,minmax(0,1fr))}}'
+		. '@media(max-width:576px){.stlh-tl-g{gap:8px}.stlh-tl-c{flex-direction:column;align-items:flex-start;gap:7px;padding:10px;border-radius:14px}'
+		. '.stlh-tl-ic{flex-basis:36px;width:36px;height:36px;border-radius:11px}.stlh-tl-ic svg{width:18px;height:18px}.stlh-tl-tx{width:100%}.stlh-tl-tx b{font-size:13px}.stlh-tl-tx small{font-size:11px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}'
+		. '.stlh-tl-go{position:absolute;top:12px;left:10px}}';
 }
 
 // یک بار بعد از «آیفونِ من را پیدا کن» در ترتیبِ ذخیره‌شده؛ برداشتنِ دستیِ بعدی سرِ جایش می‌ماند
