@@ -98,7 +98,7 @@ function stlh_tools_slot( string $slot ): string {
 	$cards = '';
 	foreach ( $links as $t => [ $title ] ) {
 		$cards .= '<a class="stlh-tb stlh-tb-' . $t . '" href="' . esc_url( $links[ $t ][2] ) . '">'
-			. '<img class="stlh-tb-art" src="' . esc_url( STLH_URL . 'assets/tools/tb-' . $t . '.webp?v=' . STLH_VER ) . '" width="458" height="307" alt="" loading="lazy" decoding="async">'
+			. '<img class="stlh-tb-art" src="' . esc_url( STLH_URL . 'assets/tools/tb-' . $t . '.webp?v=' . STLH_VER ) . '" width="458" height="307" alt="" data-no-lazy="1" loading="lazy" decoding="async">'
 			. '<span class="stlh-tb-tx"><b>' . esc_html( $title ) . '</b><small>' . esc_html( stlh_label( 'tb_' . $t . '_desc' ) ) . '</small>'
 			. '<span class="stlh-tb-btn">' . esc_html( stlh_label( 'tb_' . $t . '_btn' ) ) . '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></span></span></a>';
 	}
@@ -138,8 +138,8 @@ function stlh_tb_css(): string {
 		. '@media(max-width:1024px){.stlh-tb-c3,.stlh-tb-c4{grid-template-columns:repeat(2,minmax(0,1fr))}.stlh-tb-c3 .stlh-tb,.stlh-tb-c4 .stlh-tb{min-height:168px;padding:20px 22px;align-items:center}'
 		. '.stlh-tb-c3 .stlh-tb-tx,.stlh-tb-c4 .stlh-tb-tx{max-width:56%;margin-inline-start:auto}.stlh-tb-c3 .stlh-tb-tx,.stlh-tb-c4 .stlh-tb-tx{margin-inline-start:auto}.stlh-tb-c3 .stlh-tb-art,.stlh-tb-c4 .stlh-tb-art{height:100%!important;max-width:56%!important;top:0;bottom:auto;left:auto;right:0;object-position:72% center;transform-origin:right center;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 34%);-webkit-mask-composite:source-over;mask-image:linear-gradient(to right,transparent 0,#000 34%);mask-composite:add}}'
 		. '@media(max-width:700px){.stlh-tb-g{grid-template-columns:1fr!important;gap:10px}'
-		. '.stlh-tb{min-height:132px!important;padding:14px 16px!important;border-radius:18px;align-items:center!important}.stlh-tb-tx{max-width:54%!important;gap:3px}.stlh-tb-tx b{font-size:17px!important}.stlh-tb-tx small{font-size:11.5px;line-height:1.6}'
-		. '.stlh-tb-btn{position:static!important;margin-top:5px!important;padding:5px 12px;font-size:12px}.stlh-tb-art{height:100%!important;top:0!important;opacity:1!important;max-width:50%!important}'
+		. '.stlh-tb{min-height:132px!important;padding:14px 16px!important;border-radius:18px;align-items:center!important}.stlh-tb-tx{max-width:62%!important;gap:3px}.stlh-tb-tx b{font-size:16px!important;line-height:1.4!important;white-space:nowrap}.stlh-tb-tx small{font-size:11px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'
+		. '.stlh-tb-btn{position:static!important;margin-top:5px!important;padding:5px 12px;font-size:12px}.stlh-tb-art{height:100%!important;top:0!important;opacity:1!important;max-width:46%!important}'
 		. '.stlh-tb-slide{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px;scroll-padding:0 16px}'
 		. '.stlh-tb-slide::-webkit-scrollbar{display:none}.stlh-tb-slide>.stlh-tb{flex:0 0 86%;scroll-snap-align:start}}'
 		. '@media(prefers-reduced-motion:reduce){.stlh-tb,.stlh-tb-art{transition:none}.stlh-tb:hover,.stlh-tb:hover .stlh-tb-art{transform:none}}';
