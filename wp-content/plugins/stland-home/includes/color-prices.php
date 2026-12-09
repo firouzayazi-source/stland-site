@@ -66,7 +66,8 @@ function stlh_color_prices_print(): void {
 	$dots = '';
 	foreach ( $rows as $i => $r ) {
 		$data[] = [ 'n' => $r['n'], 'h' => '<p class="price">' . stlh_price_amount_html( $p, (float) $r['p'], true ) . '</p>' ];
-		$dots .= '<button type="button" class="stlh-cp-dot" role="radio" aria-checked="false" data-i="' . (int) $i . '" title="' . esc_attr( $r['n'] ) . '" style="--c:' . esc_attr( $r['h'] ) . '"><span class="stlh-cp-sr">' . esc_html( $r['n'] ) . '</span></button>';
+		// دایره‌ی درشت + نامِ رنگ زیرش (صاحب فروشگاه ۱۸ آذر: «دایره کوچک است، رنگ‌ها واضح نیست»)
+		$dots .= '<span class="stlh-cp-i"><button type="button" class="stlh-cp-dot" role="radio" aria-checked="false" data-i="' . (int) $i . '" title="' . esc_attr( $r['n'] ) . '" aria-label="' . esc_attr( $r['n'] ) . '" style="--c:' . esc_attr( $r['h'] ) . '"></button><span class="stlh-cp-t">' . esc_html( $r['n'] ) . '</span></span>';
 	}
 	$wa = stlh_label( 'color_wa', [ '{رنگ}' => '%s' ] );
 	?>
@@ -75,15 +76,18 @@ function stlh_color_prices_print(): void {
 	<div class="stlh-cp-dots" role="radiogroup" aria-label="<?php echo esc_attr( stlh_label( 'color_pick' ) ); ?>"><?php echo $dots; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above ?></div>
 </div>
 <style>
-.stlh-cp{margin:12px 0;text-align:right}
-.stlh-cp-head{font-size:13px;color:#475569;margin-bottom:8px}
+.stlh-cp{margin:14px 0;text-align:right}
+.stlh-cp-head{font-size:14px;color:#475569;margin-bottom:10px}
 .stlh-cp-head b{color:#0f172a;font-weight:800}
-.stlh-cp-dots{display:flex;flex-wrap:wrap;gap:10px}
-.stlh-cp-dot{width:34px;height:34px;min-width:34px;padding:0;border-radius:50%;background:var(--c,#9ca3af);border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;cursor:pointer;transition:box-shadow .15s,transform .15s}
-.stlh-cp-dot:hover{transform:scale(1.06)}
-.stlh-cp-dot[aria-checked="true"]{box-shadow:0 0 0 2.5px #1d4ed8}
+.stlh-cp-dots{display:flex;flex-wrap:wrap;gap:14px 16px}
+.stlh-cp-i{display:flex;flex-direction:column;align-items:center;gap:6px;width:64px}
+.stlh-cp-dot{width:48px;height:48px;min-width:48px;padding:0;border-radius:50%;background:var(--c,#9ca3af);border:3px solid #fff;box-shadow:0 0 0 2px #cbd5e1,inset 0 0 0 1px rgba(0,0,0,.08);cursor:pointer;transition:box-shadow .15s,transform .15s}
+.stlh-cp-dot:hover{transform:scale(1.08)}
+.stlh-cp-dot[aria-checked="true"]{box-shadow:0 0 0 3px #1d4ed8,inset 0 0 0 1px rgba(0,0,0,.08)}
 .stlh-cp-dot:focus-visible{outline:2px solid #1d4ed8;outline-offset:3px}
-.stlh-cp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.stlh-cp-t{font-size:11.5px;line-height:1.3;text-align:center;color:#475569}
+.stlh-cp-i:has(.stlh-cp-dot[aria-checked="true"]) .stlh-cp-t{color:#1d4ed8;font-weight:800}
+@media (max-width:640px){.stlh-cp-dot{width:54px;height:54px;min-width:54px}.stlh-cp-i{width:72px}.stlh-cp-t{font-size:12px}}
 </style>
 <script>
 (function(){
