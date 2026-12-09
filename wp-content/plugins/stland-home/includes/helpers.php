@@ -339,7 +339,12 @@ function stlh_label( string $key, array $vars = [] ): string {
 /** نامِ دسته روی صفحه‌ی اصلی — نامِ نمایشیِ تنظیمات، وگرنه نامِ خودِ دسته */
 function stlh_cat_name( WP_Term $t ): string {
 	$names = (array) stlh_opt( 'cat_names' );
-	return trim( (string) ( $names[ $t->term_id ] ?? '' ) ) ?: $t->name;
+	$own   = trim( (string) ( $names[ $t->term_id ] ?? '' ) );
+	if ( '' !== $own ) {
+		return $own;
+	}
+	// دسته‌ی «آک» (زیرِ آیفون؛ حسابداری می‌سازد) روی صفحه «آیفون آک» خوانده می‌شود، نه یک کلمه‌ی تنها؛ نامِ دستیِ بالا مقدم است
+	return 'آک' === trim( $t->name ) ? 'آیفون آک' : $t->name;
 }
 
 function stlh_assets(): void {
