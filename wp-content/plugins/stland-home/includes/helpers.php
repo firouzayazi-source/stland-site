@@ -337,6 +337,11 @@ function stlh_label( string $key, array $vars = [] ): string {
 }
 
 /** نامِ دسته روی صفحه‌ی اصلی — نامِ نمایشیِ تنظیمات، وگرنه نامِ خودِ دسته */
+/** دسته‌ی «آک» (آیفونِ آکبند؛ حسابداری می‌سازد) — فقط همین نام؛ صاحب فروشگاه دسته را به نامِ دیگر عوض کرد، ردیفِ ویژه‌اش هم تمام می‌شود */
+function stlh_is_ak_term( WP_Term $t ): bool {
+	return 'آک' === trim( $t->name );
+}
+
 function stlh_cat_name( WP_Term $t ): string {
 	$names = (array) stlh_opt( 'cat_names' );
 	$own   = trim( (string) ( $names[ $t->term_id ] ?? '' ) );
@@ -344,7 +349,7 @@ function stlh_cat_name( WP_Term $t ): string {
 		return $own;
 	}
 	// دسته‌ی «آک» (زیرِ آیفون؛ حسابداری می‌سازد) روی صفحه «آیفون آک» خوانده می‌شود، نه یک کلمه‌ی تنها؛ نامِ دستیِ بالا مقدم است
-	return 'آک' === trim( $t->name ) ? 'آیفون آک' : $t->name;
+	return stlh_is_ak_term( $t ) ? 'آیفون آک' : $t->name;
 }
 
 function stlh_assets(): void {

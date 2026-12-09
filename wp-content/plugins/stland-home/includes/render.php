@@ -591,6 +591,10 @@ function stlh_split_generations( WP_Term $t ): array {
 		return $memo[ $t->term_id ];
 	}
 	$items = stlh_query_products( [ (string) $t->term_id ], 100 );
+	if ( stlh_is_ak_term( $t ) ) {
+		// صاحب فروشگاه ۱۸ آذر: «آیفون آک همه توی یک ردیف، دو لاین نه» — آک همیشه یک ردیف است، نه «تازه / قدیمی‌تر»
+		return $memo[ $t->term_id ] = [ 'items' => $items, 'recent' => $items, 'older' => [], 'from' => 0, 'max' => 0, 'split' => false ];
+	}
 	$gens  = array_map( static fn( WC_Product $p ) => stlh_model_number( $p->get_name() ), $items );
 	$max   = $gens ? max( $gens ) : 0;
 	// نسلِ ثابت (`recent_from`، پیش‌فرض ۱۴) — صفر یعنی «چند نسلِ آخر» نسبت به جدیدترین
@@ -651,7 +655,8 @@ function stlh_auto_lines(): array {
 			$out[] = $line( $t->term_id, 'recent' );
 			$out[] = $line( $t->term_id, 'older' );
 		} else {
-			$out[] = $line( $t->term_id, 'all' );
+			// آک: همه‌ی مدل‌ها در یک ردیف، پس سقفِ ردیف بالا می‌رود
+			$out[] = $line( $t->term_id, 'all', stlh_is_ak_term( $t ) ? 24 : 8 );
 		}
 	}
 	return $out;
@@ -704,6 +709,10 @@ function stlh_line_blocks( array $line ): array {
 	}
 	// محصولاتِ خودِ دسته و همه‌ی زیرمجموعه‌هایش، تازه‌ترها اول
 	$items = stlh_query_products( [ (string) $t->term_id ], $limit );
+	if ( $items && stlh_is_ak_term( $t ) ) {
+		// آک: نسلِ جدیدتر اول، در یک نسل گران‌تر اول؛ نسلِ نخوانده (Air، Duo، 17e) آخر
+		usort( $items, static fn( $a, $b ) => [ stlh_model_number( $b->get_name() ), (float) $b->get_price() ] <=> [ stlh_model_number( $a->get_name() ), (float) $a->get_price() ] );
+	}
 	return [ $t, $items ? [ [ 'title' => $title ?: stlh_cat_name( $t ), 'sub' => $sub, 'items' => $items, 'url' => $url ] ] : [] ];
 }
 
