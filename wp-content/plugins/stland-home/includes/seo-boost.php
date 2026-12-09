@@ -280,3 +280,71 @@ foreach ( [ 'wpseo_schema_organization', 'wpseo_schema_website' ] as $stlh_hook 
 	} );
 }
 unset( $stlh_hook );
+
+/* ── ۱۱. بازبینیِ سئو ۱۸ آذر: محصولِ آزمایشی، توضیحِ محصول، عنوانِ فروشگاه، آرشیو بلاگ ── */
+
+/** عنوانِ محصولاتِ آزمایشی که نباید در گوگل بیایند (صاحب فروشگاه آن‌ها را از نوو حذف/پیش‌نویس کند) */
+const STLH_SEO_HIDE_PRODUCT_TITLES = [ 'تستک' ];
+
+function stlh_seo_hidden_product_ids(): array {
+	static $ids = null;
+	if ( null !== $ids ) {
+		return $ids;
+	}
+	global $wpdb;
+	$in  = implode( ',', array_fill( 0, count( STLH_SEO_HIDE_PRODUCT_TITLES ), '%s' ) );
+	$ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'product' AND post_title IN ($in)", ...STLH_SEO_HIDE_PRODUCT_TITLES ) ) );
+	return $ids;
+}
+
+add_filter( 'wpseo_exclude_from_sitemap_by_post_ids', static function ( $ids ) {
+	return stlh_seo_boost_on() ? array_merge( (array) $ids, stlh_seo_hidden_product_ids() ) : $ids;
+} );
+
+add_filter( 'wpseo_robots', static function ( $robots ) {
+	if ( stlh_seo_boost_on() && function_exists( 'is_product' ) && is_product() && in_array( (int) get_queried_object_id(), stlh_seo_hidden_product_ids(), true ) ) {
+		return 'noindex, follow';
+	}
+	return $robots;
+}, 32 );
+
+/** توضیحِ محصول: قالبِ خودکار («… با قیمت روز — iPhone، … Midnight — …») به متنِ فارسیِ تمیز تبدیل می‌شود */
+add_filter( 'wpseo_metadesc', static function ( $desc ) {
+	if ( ! stlh_seo_boost_on() || ! function_exists( 'is_product' ) || ! is_product() || false === mb_strpos( (string) $desc, 'با قیمت روز —' ) ) {
+		return $desc;
+	}
+	$id   = (int) get_queried_object_id();
+	$name = trim( (string) get_post_field( 'post_title', $id ) );
+	if ( '' === $name ) {
+		return $desc;
+	}
+	$bits  = [];
+	$color = trim( (string) get_post_meta( $id, 'color', true ) );
+	if ( '' !== $color && false === mb_stripos( $name, $color ) ) {
+		$bits[] = 'رنگ ' . stlh_color_fa( $color );
+	}
+	$bat = (int) preg_replace( '/\D+/', '', stlh_ai_en_digits( (string) get_post_meta( $id, 'battery', true ) ) );
+	if ( $bat > 0 && $bat <= 100 ) {
+		$bits[] = 'باتری ' . stlh_fa( (string) $bat ) . '٪';
+	}
+	return stlh_label( 'seo_desc_product', [ '{name}' => $name, '{bits}' => $bits ? ' (' . implode( '، ', $bits ) . ')' : '' ] );
+}, 33 );
+
+/** عنوانِ صفحه‌ی فروشگاه («- استوک لند» بی‌نام) */
+add_filter( 'wpseo_title', static function ( $title ) {
+	if ( stlh_seo_boost_on() && function_exists( 'is_shop' ) && is_shop() && 0 === mb_strpos( trim( (string) $title ), '-' ) ) {
+		return stlh_label( 'seo_title_shop' );
+	}
+	return $title;
+}, 34 );
+
+/** توضیحِ آرشیو وبلاگ */
+add_filter( 'wpseo_metadesc', static function ( $desc ) {
+	if ( ! stlh_seo_boost_on() || '' !== trim( (string) $desc ) ) {
+		return $desc;
+	}
+	if ( is_page() && 'آرشیو-بلاگ' === rawurldecode( (string) get_post_field( 'post_name', get_queried_object_id() ) ) ) {
+		return stlh_label( 'seo_desc_blog' );
+	}
+	return $desc;
+}, 34 );
