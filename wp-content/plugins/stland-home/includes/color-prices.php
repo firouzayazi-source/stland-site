@@ -95,9 +95,7 @@ function stlh_color_prices_print(): void {
 	if(!w||w.getAttribute('data-on'))return;
 	w.setAttribute('data-on','1');
 	var rows;try{rows=JSON.parse(w.getAttribute('data-cp'))}catch(e){return}
-	// زیرِ قیمتِ قالب بنشیند؛ اگر قالب بخشِ قیمت نداشت همان‌جا که هست می‌ماند
-	var ps=document.querySelector('.price-section');
-	if(ps&&ps.parentNode)ps.parentNode.insertBefore(w,ps.nextSibling);
+	// بخشِ رنگ در ستونِ اطلاعاتِ صفحه می‌ماند (مثلِ دیجی‌کالا)، نه داخلِ جعبه‌ی خریدِ تیره (صاحب فروشگاه ۲۰ آذر)
 	var dots=w.querySelectorAll('.stlh-cp-dot'),name=w.querySelector('.stlh-cp-name'),wa=w.getAttribute('data-wa')||'';
 	function priceEl(){return document.querySelector('.price-section .price')||document.querySelector('.summary .price')}
 	function pick(i){
@@ -117,4 +115,4 @@ function stlh_color_prices_print(): void {
 	<?php
 }
 add_action( 'woocommerce_single_product_summary', 'stlh_color_prices_print', 12 );
-add_action( 'woocommerce_single_product_end', 'stlh_color_prices_print', 3 );
+add_action( 'woocommerce_single_product_end', 'stlh_color_prices_print', 0 );
