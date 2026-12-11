@@ -19,6 +19,7 @@ defined( 'ABSPATH' ) || exit;
 /** نامکِ دسته => [کلیدِ متنِ معرفی، مقاله‌ها به ترتیب (شناسه یا نامکِ `STLH_POSTS`)] */
 const STLH_CAT_INTRO = [
 	'iphone_new'         => [ 'cat_intro_new', [ 44342, 44340, 'iphone-15-vs-16', 'iphone-sealed-active', 44341, 44849 ] ],
+	'آک'                 => [ 'cat_intro_ak', [ 'iphone-sealed-active', 'iphone-18-pro', 'iphone-18-release', 'iphone-17-vs-16', 'which-iphone-to-buy', 'original-iphone' ] ],
 	'iphone-second-hand' => [ 'cat_intro_used', [ 'used-iphone-qom', 'used-iphone-test', 'iphone-battery-health', 'iphone-sealed-active', 'trade-in-qom', 44849 ] ],
 ];
 
@@ -27,7 +28,7 @@ function stlh_cat_intro_def(): ?array {
 		return null;
 	}
 	$term = get_queried_object();
-	return $term instanceof WP_Term ? ( STLH_CAT_INTRO[ $term->slug ] ?? null ) : null;
+	return $term instanceof WP_Term ? ( STLH_CAT_INTRO[ rawurldecode( $term->slug ) ] ?? null ) : null; // نامکِ فارسی (آک) در پایگاه داده درصدی است
 }
 
 /** @return WP_Post[] */
