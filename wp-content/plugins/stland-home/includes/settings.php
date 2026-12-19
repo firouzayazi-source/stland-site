@@ -801,7 +801,8 @@ function stlh_settings_page(): void {
 				?>
 			</table>
 
-			<h2>پیشنهاد ویژه</h2>
+			<!-- «پیشنهاد ویژه» با «فروش ویژه» ادغام شد (۲۸ آذر ۱۴۰۵)؛ مقدارها برای برگشت‌پذیری ذخیره می‌شوند ولی دیده نمی‌شوند -->
+			<div style="display:none!important" data-stlh-merged="deal">
 			<table class="form-table" role="presentation">
 				<tr><th scope="row">حالت</th><td>
 					<label><input type="radio" name="<?php echo esc_attr( STLH_OPT ); ?>[flash_mode]" value="featured" <?php checked( $o['flash_mode'], 'featured' ); ?>> خودکار: آخرین محصول «ویژه» (ستاره در ووکامرس)</label><br>
@@ -818,6 +819,7 @@ function stlh_settings_page(): void {
 				</td></tr>
 				<?php stlh_row_text( 'متن نشان', 'flash_badge', (string) $o['flash_badge'] ); ?>
 			</table>
+			</div>
 
 			<h2>شبکه‌های اجتماعی و تماس</h2>
 			<table class="form-table" role="presentation">
@@ -877,7 +879,6 @@ function stlh_settings_tabs(): void {
 		'general' => [ 'کلی و سرعت', 'فونت، رنگِ تأکیدی، ترتیبِ بخش‌ها، ظاهرِ سبد و پرداخت، و کلیدهای سرعت (کش و رژیمِ فایل‌ها).' ],
 		'banner'  => [ 'بنر و ظاهر', 'بنرهای بالای صفحه، عنوان، رنگِ هر کراسول و نوارِ اعتماد.' ],
 		'cats'    => [ 'دسته‌ها و ردیف‌ها', 'کارت‌های دسته، ردیف‌های محصول، کراسول‌ها و لوازمِ جانبی. ترتیب و نامِ خودِ دسته‌ها در حسابداری عوض می‌شود.' ],
-		'deal'    => [ 'پیشنهاد ویژه', 'محصولِ «پیشنهادِ ویژه» و زمانِ آن؛ کالای ناموجود هرگز نشان داده نمی‌شود.' ],
 		'texts'   => [ 'نام‌ها و متن‌ها', 'هر متنی که صفحه خودش می‌سازد؛ کنارِ هر کدام نوشته کجا دیده می‌شود.' ],
 		'contact' => [ 'تماس، سؤال‌ها و مقالات', 'شبکه‌های اجتماعی و تماس، سؤال‌های متداول و تعدادِ مقاله‌ها.' ],
 	];
@@ -952,3 +953,16 @@ add_action( 'init', static function (): void {
 	}
 	update_option( 'stlh_order_v2', 1, false );
 }, 45 );
+
+/* «پیشنهاد ویژه» ادغام شد در «فروش ویژه» (صاحب فروشگاه ۲۸ آذر ۱۴۰۵): از ترتیبِ ذخیره‌شده یک بار برداشته می‌شود. */
+add_action( 'init', static function (): void {
+	if ( get_option( 'stlh_order_v3' ) ) {
+		return;
+	}
+	$o = get_option( STLH_OPT );
+	if ( is_array( $o ) && ! empty( $o['order'] ) ) {
+		$o['order'] = implode( "\n", array_values( array_diff( stlh_lines( (string) $o['order'] ), [ 'flash_deal' ] ) ) );
+		update_option( STLH_OPT, $o );
+	}
+	update_option( 'stlh_order_v3', 1, false );
+}, 46 );

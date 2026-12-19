@@ -75,7 +75,7 @@ function stlh_defaults(): array {
 		'card_badges'    => "battery|باتری|٪\nregistry|ریجستری|\nreal_photo|عکس از خودِ محصول|",
 		// صاحب فروشگاه: نوار اعتماد زیر بنر نه، درست پیش از سوالات متداول.
 		// صاحب فروشگاه: دسته‌ها ← پیشنهاد ویژه ← آیفون نو ← کارکرده‌ها ← لوازم جانبی ← پرفروش‌ها
-		'order'          => "banner\ncategories\nfinder\ntools\nsale\nflash_deal\nrows\ngroup\nbest\nsocial\ntrust\nfaq\nposts",
+		'order'          => "banner\ncategories\nsale\nfinder\ntools\nrows\ngroup\nbest\nsocial\ntrust\nfaq\nposts",
 		'best_cat'       => 'best-sellers',
 		'recent_span'    => 5,
 		/*

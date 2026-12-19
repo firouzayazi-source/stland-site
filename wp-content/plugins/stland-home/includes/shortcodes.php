@@ -11,7 +11,6 @@ function stlh_sections(): array {
 		'tools'      => 'ابزارهای رایگانِ آیفون (کارشناسی قیمت، سلامت، مقایسه)',
 		'tools2'     => 'بنرهای ابزارها — جایگاه دوم',
 		'sale'       => 'فروش ویژه (همه‌ی کالاهای تخفیف‌دار، نوارِ قرمز)',
-		'flash_deal' => 'پیشنهاد ویژه',
 		'rows'       => 'ردیف‌های محصول (آیفون نو، کارکرده، لوازم جانبی…)',
 		'group'      => 'لوازم جانبی — اگر در ردیف‌ها نیست',
 		'best'       => 'پرفروش‌ها',
@@ -67,6 +66,9 @@ add_shortcode( 'stl_home', function (): string {
 	// را دیر یا اصلاً نمی‌آورد و صاحب فروشگاه «۶٪»ِ سیاه و قیمتِ راست‌چین دید.
 	$out = '<style id="stlh-card-price">' . stlh_card_price_css() . '</style>';
 	foreach ( array_unique( stlh_lines( (string) stlh_opt( 'order' ) ) ) as $key ) {
+		if ( 'flash_deal' === $key ) {
+			continue; // ادغام در «فروش ویژه» (۲۸ آذر ۱۴۰۵)
+		}
 		$out .= stlh_section( $key );
 	}
 	return $out;
