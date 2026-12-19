@@ -98,3 +98,30 @@ jQuery(function ($) {
         renumber();
     });
 });
+
+// ▲▼ کنارِ هر آیتمِ فهرست‌های قابل‌کشیدن (ترتیبِ بخش‌ها، ردیف‌ها، بنرها): روی گوشی و صفحه‌ی لمسی کشیدن سخت است
+jQuery(function ($) {
+    function arrows(li) {
+        if (li.children('.stlh-mv').length) { return; }
+        var box = $('<span class="stlh-mv" style="display:inline-flex;flex-direction:column;gap:2px"></span>')
+            .append('<button type="button" class="button button-small" data-d="-1" title="بالاتر" aria-label="بالاتر">▲</button>')
+            .append('<button type="button" class="button button-small" data-d="1" title="پایین‌تر" aria-label="پایین‌تر">▼</button>');
+        var grip = li.children('.stlh-grip').first();
+        if (grip.length) { grip.after(box); } else { li.prepend(box); }
+    }
+    $('.stlh-sections, .stlh-slides, .stlh-lines').each(function () {
+        var list = $(this);
+        list.children('li').each(function () { arrows($(this)); });
+        new MutationObserver(function () { list.children('li').each(function () { arrows($(this)); }); })
+            .observe(this, { childList: true });
+        list.on('click', '.stlh-mv button', function (e) {
+            e.preventDefault();
+            var li = $(this).closest('li'), d = parseInt($(this).data('d'), 10);
+            if (d < 0 && li.prev('li').length) { li.insertBefore(li.prev('li')); }
+            else if (d > 0 && li.next('li').length) { li.insertAfter(li.next('li')); }
+            else { return; }
+            var upd = list.sortable('option', 'update');
+            if (typeof upd === 'function') { upd.call(list[0], null, { item: li }); }
+        });
+    });
+});

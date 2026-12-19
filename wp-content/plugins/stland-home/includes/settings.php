@@ -932,3 +932,23 @@ function stlh_settings_tabs(): void {
 	</script>
 	<?php
 }
+
+/*
+ * ترتیبِ بخش‌های صفحه‌ی اصلی (صاحب فروشگاه ۲۸ آذر ۱۴۰۵: «فروش ویژه» و «آیفون مناسب خودت را پیدا کن» را جابه‌جا کن؛ نتوانستم).
+ * یک بار: «فروش ویژه» و «آیفونِ من را پیدا کن» و «ابزارها» بعد از دسته‌ها می‌آیند (ته صفحه بودند)، بقیه همان ترتیبِ قبلی.
+ * بعدش با ▲▼ در «کلی و سرعت ← ترتیب بخش‌ها» عوض می‌شود.
+ */
+add_action( 'init', static function (): void {
+	if ( get_option( 'stlh_order_v2' ) ) {
+		return;
+	}
+	$o = get_option( STLH_OPT );
+	if ( is_array( $o ) && ! empty( $o['order'] ) ) {
+		$cur   = stlh_lines( (string) $o['order'] );
+		$front = array_values( array_intersect( [ 'banner', 'categories', 'sale', 'finder', 'tools', 'tools2' ], array_merge( $cur, [ 'sale', 'finder', 'tools2' ] ) ) );
+		$rest  = array_values( array_diff( $cur, $front ) );
+		$o['order'] = implode( "\n", array_merge( $front, $rest ) );
+		update_option( STLH_OPT, $o );
+	}
+	update_option( 'stlh_order_v2', 1, false );
+}, 45 );
