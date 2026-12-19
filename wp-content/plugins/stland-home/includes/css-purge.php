@@ -10,7 +10,7 @@
  *  • فقط وقتی نسخه‌ی قالب و ووکامرس **دقیقاً** همان نسخه‌ای باشد که فایل‌ها از آن ساخته شده‌اند
  *    (`purged/manifest.json`)؛ با به‌روزرسانیِ قالب/ووکامرس خودکار فایلِ اصلی برمی‌گردد.
  *  • پیش‌نمایشِ المنتور/سفارشی‌ساز و پیشخوان دست‌نخورده‌اند.
- *  • خاموش کردن: گزینه‌ی `stlh_css_purge` = `0`، یا برای آزمایش `?stlh_nopurge=1` در نشانیِ هر صفحه.
+ *  • پیش‌فرض خاموش (۲۸ آذر ۱۴۰۵: «کالاهایی که دیده‌اید» بی‌استایل و عکسِ غول‌پیکر شد — قاعده‌های ویجتِ بازدیدهای اخیر که فقط برای بازدیدکننده‌ی دارای سابقه دیده می‌شود پاک شده بود). روشن: گزینه‌ی `stlh_css_purge` = `1`؛ آزمایش: `?stlh_nopurge=1`.
  * بازسازی: `scripts/purge-css/README.md`.
  */
 defined( 'ABSPATH' ) || exit;
@@ -35,7 +35,7 @@ function stlh_purge_active(): bool {
 		return $on;
 	}
 	$on = false;
-	if ( is_admin() || '0' === (string) get_option( 'stlh_css_purge', '1' ) ) {
+	if ( is_admin() || '1' !== (string) get_option( 'stlh_css_purge', '0' ) ) {
 		return $on;
 	}
 	foreach ( [ 'stlh_nopurge', 'elementor-preview', 'preview', 'customize_changeset_uuid' ] as $q ) {
