@@ -164,6 +164,10 @@ function stlh_app_list_schema( array $sections ): string {
 			}
 			$p   = $c['p'];
 			$img = $p->get_image_id() ? wp_get_attachment_image_url( $p->get_image_id(), 'woocommerce_thumbnail' ) : '';
+			$name  = $p->get_name();
+			$desc  = trim( wp_strip_all_tags( $p->get_short_description() ) );
+			$desc  = '' !== $desc ? $desc : $name . ' در استوک لند قم؛ با دفترچه‌ی سلامت، مهلت تست و امکان خرید اقساطی.';
+			$apple = (bool) preg_match( '/آیفون|ایفون|iphone|ایرپاد|airpod|apple|اپل|مک‌?بوک|آیپد|ipad/iu', $name );
 			$items[] = [
 				'@type'    => 'ListItem',
 				'position' => ++$pos,
@@ -172,8 +176,12 @@ function stlh_app_list_schema( array $sections ): string {
 					'name'   => $p->get_name(),
 					'url'    => $p->get_permalink(),
 					'image'  => $img ?: null,
+					'description' => wp_trim_words( $desc, 40, '…' ),
+					'brand'  => $apple ? [ '@type' => 'Brand', 'name' => 'Apple' ] : null,
 					'offers' => [
 						'@type'         => 'Offer',
+						'url'           => $p->get_permalink(),
+						'hasMerchantReturnPolicy' => function_exists( 'stlh_merchant_return_policy' ) ? stlh_merchant_return_policy() : null,
 						'price'         => (string) round( (float) $p->get_price() * $irr ),
 						'priceCurrency' => 'IRR',
 						'availability'  => 'https://schema.org/InStock',

@@ -155,11 +155,9 @@ add_filter( 'woocommerce_structured_data_breadcrumblist', static function ( $mar
 
 /* ── ۵. سیاستِ تعویض در دادهٔ محصول ── */
 
-add_filter( 'woocommerce_structured_data_product', static function ( $markup ) {
-	if ( ! stlh_seo_boost_on() || ! is_array( $markup ) || empty( $markup['offers'] ) || ! is_array( $markup['offers'] ) ) {
-		return $markup;
-	}
-	$policy = [
+/** سیاستِ تعویضِ فروشگاه برای داده‌ی ساختاریافته (محصول و صفحه‌ی لیست) */
+function stlh_merchant_return_policy(): array {
+	return [
 		'@type'                => 'MerchantReturnPolicy',
 		'applicableCountry'    => 'IR',
 		'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
@@ -167,6 +165,13 @@ add_filter( 'woocommerce_structured_data_product', static function ( $markup ) {
 		'refundType'           => 'https://schema.org/ExchangeRefund',
 		'returnMethod'         => [ 'https://schema.org/ReturnInStore', 'https://schema.org/ReturnByMail' ],
 	];
+}
+
+add_filter( 'woocommerce_structured_data_product', static function ( $markup ) {
+	if ( ! stlh_seo_boost_on() || ! is_array( $markup ) || empty( $markup['offers'] ) || ! is_array( $markup['offers'] ) ) {
+		return $markup;
+	}
+	$policy = stlh_merchant_return_policy();
 	foreach ( $markup['offers'] as &$offer ) {
 		if ( is_array( $offer ) ) {
 			$offer['hasMerchantReturnPolicy'] = $policy;
@@ -348,3 +353,25 @@ add_filter( 'wpseo_metadesc', static function ( $desc ) {
 	}
 	return $desc;
 }, 34 );
+
+/* ── ۷. آدرسِ قدیمیِ محصول (`/shop/دسته/زیردسته/نامک/`) که هنوز در گوگل است ──
+ * ۲۹ آذر ۱۴۰۵ (سرچ‌کنسول): چند کلیک از آدرس‌های قدیمی می‌آید و ۴۰۴ می‌گیرد. اگر محصولی با همان نامک هست، ۳۰۱ به آدرس تازه‌اش؛
+ * وگرنه ۴۰۴ می‌ماند (کالای حذف‌شده، پاسخِ درست همان است). */
+add_action( 'template_redirect', static function (): void {
+	if ( ! is_404() || ! stlh_seo_boost_on() ) {
+		return;
+	}
+	$path = (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH );
+	if ( ! preg_match( '#^/shop/[^/]+/(?:[^/]+/)*([^/]+)/?$#u', rawurldecode( $path ), $m ) ) {
+		return;
+	}
+	$slug = sanitize_title( $m[1] );
+	if ( '' === $slug ) {
+		return;
+	}
+	$found = get_posts( [ 'post_type' => 'product', 'post_status' => 'publish', 'name' => $slug, 'numberposts' => 1, 'fields' => 'ids' ] );
+	if ( $found ) {
+		wp_safe_redirect( (string) get_permalink( (int) $found[0] ), 301 );
+		exit;
+	}
+}, 5 );
