@@ -400,6 +400,29 @@ function stlh_ai_llms_txt(): string {
 		$out[] = '';
 	}
 
+	// راهنماهای خرید (مقاله‌ها) — برای پاسخ‌گوهای هوشمند: جوابِ کوتاه و تازه، با پیوندِ مستقیم
+	$guides = get_posts( [ 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 60, 'orderby' => 'modified', 'order' => 'DESC' ] );
+	if ( $guides ) {
+		$out[] = '## راهنمای خرید و مقاله‌ها';
+		foreach ( $guides as $g ) {
+			$ex    = trim( wp_strip_all_tags( get_the_excerpt( $g ) ) );
+			$out[] = '- [' . get_the_title( $g ) . '](' . get_permalink( $g ) . ')' . ( '' !== $ex ? ': ' . wp_trim_words( $ex, 28, '…' ) : '' );
+		}
+		$out[] = '';
+	}
+
+	$out[] = '## ابزارها و لیست قیمت';
+	foreach ( [ 'list' => 'لیست قیمتِ روزِ آیفون آک و کارکرده', 'iphone-price' => 'کارشناسی قیمت آیفون (رایگان)', 'iphone-health' => 'تست سلامت آیفون (رایگان)', 'iphone-compare' => 'مقایسه‌ی دو آیفون', 'trade-in' => 'فروش یا معاوضه‌ی گوشی قدیمی', 'iphone-health-report' => 'گزارش سلامت آیفون‌های کارکرده' ] as $slug => $label ) {
+		$page = get_page_by_path( $slug );
+		if ( $page && 'publish' === $page->post_status ) {
+			$out[] = '- [' . $label . '](' . get_permalink( $page ) . ')';
+		}
+	}
+	$out[] = '';
+	$out[] = '## نام‌های دیگر فروشگاه';
+	$out[] = 'استوک لند، استوکلند، StockLand، Stland، stland.ir — فروشگاه آیفون و لوازم اپل در قم.';
+	$out[] = '';
+
 	$out[] = '## صفحه‌های مهم';
 	foreach ( [ 'about', 'contact', 'faq', 'how-to-order', 'terms-conditions', 'return-policy', 'payment-terms', 'delivery' ] as $slug ) {
 		$page = get_page_by_path( $slug );
