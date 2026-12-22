@@ -26,6 +26,15 @@ const STLH_WARM_OPT   = 'stlh_warm_queue';
 const STLH_WARM_DELAY = 20;
 const STLH_WARM_MAX   = 150;
 
+/**
+ * cronِ خطِ فرمان فقط روی سرورِ خودمان مجاز است. ۲ دی ۱۴۰۵: از انتقال به VPS (۲۷ آذر) cron از خطِ فرمان است و منعِ
+ * بالا گرم‌کن را بی‌صدا خاموش نگه داشته بود — ۱۵ نسخه از ~۱۹۰ آماده بود و اولین مشتری (و گوگل) صفحه‌ی سرد می‌گرفت.
+ * `stlh_ls_nginx_rev` را cache-tune.php فقط روی Nginx (همین VPS) می‌گذارد.
+ */
+function stlh_warm_cli_ok(): bool {
+	return PHP_SAPI !== 'cli' || (int) get_option( 'stlh_ls_nginx_rev', 0 ) > 0;
+}
+
 function stlh_warm_on(): bool {
 	/*
 	 * روی LiteSpeedِ واقعی (پارس‌پک، مهر ۱۴۰۵) کشِ صفحه کارِ LSCache است و گرم‌کردن خاموش:
@@ -39,7 +48,7 @@ function stlh_warm_on(): bool {
 	 * cron از خطِ فرمان (cPanel → `php wp-cron.php`) نه SERVER_SOFTWARE دارد نه سقفِ زمان؛ همان
 	 * روز در پارس‌پک پردازه‌های CLI روی هم انباشته شدند و CPU و رمِ حساب را پر کردند.
 	 */
-	if ( PHP_SAPI === 'cli' ) {
+	if ( ! stlh_warm_cli_ok() ) {
 		return false;
 	}
 	return '1' === (string) stlh_opt( 'warm' );
@@ -124,7 +133,7 @@ function stlh_warm_fetch( string $url, string $ua ): array {
 		'url'   => str_replace( home_url(), '', $url ) ?: '/',
 		'ms'    => (int) round( ( microtime( true ) - $s ) * 1000 ),
 		'code'  => is_wp_error( $res ) ? $res->get_error_message() : wp_remote_retrieve_response_code( $res ),
-		'cache' => is_wp_error( $res ) ? '' : (string) wp_remote_retrieve_header( $res, 'x-litespeed-cache' ),
+		'cache' => is_wp_error( $res ) ? '' : (string) ( wp_remote_retrieve_header( $res, 'x-litespeed-cache' ) ?: strtolower( (string) wp_remote_retrieve_header( $res, 'x-stockland-cache' ) ) ),
 		'via'   => $via,
 	];
 }
@@ -149,6 +158,7 @@ function stlh_warm_run( array $urls, float $budget = 20, ?callable $save = null 
 		@set_time_limit( 120 );
 	}
 	ignore_user_abort( true );
+	$budget = PHP_SAPI === 'cli' ? max( $budget, 45 ) : $budget; // خطِ فرمان سقفِ زمان ندارد؛ زیرِ قفلِ ۶۰ ثانیه‌ایِ cron
 	$t0   = microtime( true );
 	$rows = [];
 	$urls = array_values( $urls );
@@ -219,6 +229,9 @@ function stlh_warm_all_urls(): array {
 	}
 	foreach ( get_posts( [ 'post_type' => 'page', 'post_status' => 'publish', 'numberposts' => 40, 'fields' => 'ids' ] ) as $id ) {
 		$urls[] = get_permalink( $id );
+	}
+	foreach ( get_posts( [ 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 80, 'fields' => 'ids' ] ) as $id ) {
+		$urls[] = get_permalink( $id ); // مقاله‌ها: ورودیِ گوگل
 	}
 	$skip = array_filter( [ function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'cart' ) : '', function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'checkout' ) : '', function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'myaccount' ) : '' ] );
 	return array_values( array_diff( array_unique( array_filter( $urls ) ), $skip ) );

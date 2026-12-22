@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
 const STLH_HOME_WARM_HOOK = 'stlh_home_warm';
 
 function stlh_home_warm_schedule(): void {
-	if ( PHP_SAPI === 'cli' || '0' === (string) get_option( 'stlh_home_warm', '1' ) || wp_installing() ) {
+	if ( ! stlh_warm_cli_ok() || '0' === (string) get_option( 'stlh_home_warm', '1' ) || wp_installing() ) {
 		return;
 	}
 	$last = (int) get_option( 'stlh_home_warm_at', 0 );
@@ -40,7 +40,7 @@ add_action( 'litespeed_purge_url', static function ( $url = '' ): void {
 } );
 
 add_action( STLH_HOME_WARM_HOOK, static function (): void {
-	if ( PHP_SAPI === 'cli' || ! function_exists( 'stlh_warm_fetch' ) ) {
+	if ( ! function_exists( 'stlh_warm_fetch' ) || ! stlh_warm_cli_ok() ) {
 		return;
 	}
 	update_option( 'stlh_home_warm_at', time(), false );
@@ -77,7 +77,7 @@ function stlh_home_warm_more_urls(): array {
 add_action( 'stlh_home_warm_more', static function ( $i = 0 ): void {
 	$urls = stlh_home_warm_more_urls();
 	$i    = (int) $i;
-	if ( PHP_SAPI === 'cli' || ! isset( $urls[ $i ] ) || ! function_exists( 'stlh_warm_fetch' ) ) {
+	if ( ! stlh_warm_cli_ok() || ! isset( $urls[ $i ] ) || ! function_exists( 'stlh_warm_fetch' ) ) {
 		return;
 	}
 	$last = (array) get_option( 'stlh_home_warm_last', [] );
