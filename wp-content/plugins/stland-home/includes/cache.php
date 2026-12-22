@@ -21,7 +21,9 @@ function stlh_cache_gen(): int {
 }
 
 function stlh_cache_flush(): void {
-	update_option( 'stlh_cache_gen', stlh_cache_gen() + 1, true );
+	// ⛔ autoload نه: نوشتنِ گزینه‌ی autoload کلِ «alloptions»ِ همین درخواست را در Redis می‌نشاند و تنظیمی را که درخواستِ دیگری
+	// هم‌زمان عوض کرده بود به مقدارِ قبلی برمی‌گرداند (۲ دی ۱۴۰۵: نوارِ اعتماد از پایگاه داده رفته بود ولی در سایت مانده بود)
+	update_option( 'stlh_cache_gen', stlh_cache_gen() + 1, false );
 	/*
 	 * کشِ صفحه‌ی LiteSpeed (مهر ۱۴۰۵): کلِ HTMLِ صفحه‌ی اصلی را نگه می‌دارد و از نسلِ
 	 * ما خبر ندارد؛ بی این، گوشیِ فروخته‌شده یا تنظیمِ تازه تا انقضای کش روی صفحه‌ی
@@ -119,3 +121,43 @@ add_action( 'init', static function (): void {
 	do_action( 'litespeed_purge_all' );
 	update_option( 'stlh_purge_replayed', gmdate( 'c' ), false );
 }, 99 );
+
+/* ─── تنظیماتِ ما بیرون از «alloptions»، و درست‌کردنِ خودکار اگر حافظه‌ی موقت از پایگاه داده عقب ماند ─── */
+function stlh_opts_heal(): bool {
+	global $wpdb;
+	$healed = false;
+	foreach ( [ STLH_OPT, 'stlh_cache_gen' ] as $name ) {
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT option_value, autoload FROM {$wpdb->options} WHERE option_name = %s", $name ) );
+		if ( ! $row ) {
+			continue;
+		}
+		if ( ! in_array( $row->autoload, [ 'no', 'off', 'auto-off' ], true ) ) {
+			$wpdb->update( $wpdb->options, [ 'autoload' => 'off' ], [ 'option_name' => $name ] );
+			$healed = true;
+		}
+		$all = wp_load_alloptions();
+		if ( isset( $all[ $name ] ) || (string) maybe_serialize( get_option( $name ) ) !== (string) $row->option_value ) {
+			$healed = true;
+		}
+		if ( $healed ) {
+			wp_cache_delete( $name, 'options' );
+		}
+	}
+	if ( $healed ) {
+		wp_cache_delete( 'alloptions', 'options' );
+		stlh_cache_flush();
+		if ( function_exists( 'stlh_pc_purge' ) ) {
+			stlh_pc_purge();
+		}
+	}
+	return $healed;
+}
+// هر اجرای cronِ سرور (هر یکی دو دقیقه) و یک بار بعد از هر نسخه؛ دو پرسشِ سبک
+add_action( 'wp_loaded', static function (): void {
+	if ( ( defined( 'WP_CLI' ) && WP_CLI ) || 'cli' === PHP_SAPI || wp_doing_cron() || STLH_VER !== get_option( 'stlh_heal_ver' ) ) {
+		if ( STLH_VER !== get_option( 'stlh_heal_ver' ) ) {
+			update_option( 'stlh_heal_ver', STLH_VER, false );
+		}
+		stlh_opts_heal();
+	}
+}, 5 );
