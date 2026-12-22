@@ -63,9 +63,13 @@ function stlh_seo_cat_meta(): ?array {
 	$vars = [ '{دسته}' => $shop ? stlh_cat_name( $t ) : $t->name ];
 	$page = (int) get_query_var( 'paged' );
 	$title = stlh_label( $pre . 'title', $vars ) . ( $page > 1 ? stlh_label( 'seo_page', [ '{n}' => stlh_fa( (string) $page ) ] ) : '' ) . ' | ' . ( get_bloginfo( 'name' ) ?: 'استوک لند' );
+	// «آیفون استوک / گوشی استوک» پرجست‌وجوترین عبارتِ خریدِ ماست و در عنوانِ دسته نبود (سرچ‌کنسول، ۱ دی ۱۴۰۵: رتبه‌ی ۶۲ تا ۷۱)
+	if ( $shop && 'iphone-second-hand' === $t->slug ) {
+		$title = str_replace( stlh_label( 'seo_cat_title', $vars ), stlh_label( 'seo_used_title' ), $title );
+	}
 	$memo = [
 		'title' => stlh_seo_term_own( $t, 'title' ) ? null : $title,
-		'desc'  => stlh_seo_term_own( $t, 'desc' ) ? null : stlh_label( $pre . 'desc', $vars ),
+		'desc'  => stlh_seo_term_own( $t, 'desc' ) ? null : ( $shop && 'iphone-second-hand' === $t->slug ? stlh_label( 'seo_used_desc' ) : stlh_label( $pre . 'desc', $vars ) ),
 	];
 	return $memo;
 }
@@ -207,7 +211,12 @@ function stlh_seo_hidden_page_ids(): array {
 }
 
 add_filter( 'wpseo_exclude_from_sitemap_by_post_ids', static function ( $ids ) {
-	return stlh_seo_boost_on() ? array_merge( (array) $ids, stlh_seo_hidden_page_ids() ) : $ids;
+	if ( ! stlh_seo_boost_on() ) {
+		return $ids;
+	}
+	// برگه‌های noindex نباید در نقشه‌ی سایت باشند (دو پیامِ متناقض به گوگل؛ بازرسیِ ۱ دی ۱۴۰۵)
+	$noindex = array_filter( array_map( static fn( $s ) => get_page_by_path( $s )->ID ?? 0, [ 'wheel', 'compare-phones' ] ) );
+	return array_merge( (array) $ids, stlh_seo_hidden_page_ids(), $noindex );
 } );
 
 add_filter( 'wpseo_robots', static function ( $robots ) {
@@ -370,8 +379,14 @@ add_action( 'template_redirect', static function (): void {
 		return;
 	}
 	$found = get_posts( [ 'post_type' => 'product', 'post_status' => 'publish', 'name' => $slug, 'numberposts' => 1, 'fields' => 'ids' ] );
-	if ( $found ) {
-		wp_safe_redirect( (string) get_permalink( (int) $found[0] ), 301 );
+	$to    = $found ? (string) get_permalink( (int) $found[0] ) : '';
+	// گوشیِ حذف‌شده‌ی `/shop/cellphone/iphone/…` هنوز در صفحه‌ی اولِ گوگل دیده می‌شود: مشتری به آیفون‌های موجود برود، نه ۴۰۴
+	if ( '' === $to && preg_match( '#^/shop/cellphone/iphone/#', $path ) ) {
+		$link = get_term_link( 'iphone-second-hand', 'product_cat' );
+		$to   = is_wp_error( $link ) ? '' : (string) $link;
+	}
+	if ( '' !== $to ) {
+		wp_safe_redirect( $to, 301 );
 		exit;
 	}
 }, 5 );

@@ -20,7 +20,10 @@ defined( 'ABSPATH' ) || exit;
 const STLH_CAT_INTRO = [
 	'iphone_new'         => [ 'cat_intro_new', [ 44342, 44340, 'iphone-15-vs-16', 'iphone-sealed-active', 44341, 44849 ] ],
 	'آک'                 => [ 'cat_intro_ak', [ 'iphone-sealed-active', 'iphone-18-pro', 'iphone-18-release', 'iphone-17-vs-16', 'which-iphone-to-buy', 'original-iphone' ] ],
-	'iphone-second-hand' => [ 'cat_intro_used', [ 'used-iphone-qom', 'used-iphone-test', 'iphone-battery-health', 'iphone-sealed-active', 'trade-in-qom', 44849 ] ],
+	'آیفون'              => [ 'cat_intro_iphone', [ 'which-iphone-to-buy', 'economical-iphone', 'used-iphone-battery-stats', 'iphone-buying-guide', 'original-iphone', 'trade-in-qom', 44849 ] ],
+	// نامکِ «آیفون نو» در درختِ تازه `iphone` است؛ با نامکِ قدیمی معرفی و مقاله‌ها بی‌صدا غیب شده بود
+	'iphone'             => [ 'cat_intro_new', [ 'which-iphone-to-buy', 'iphone-18-pro', 'iphone-17-vs-16', 'iphone-sealed-active', 'iphone-glass-lens-protector', 'original-iphone', 44849 ] ],
+	'iphone-second-hand' => [ 'cat_intro_used', [ 'used-iphone-qom', 'used-iphone-battery-stats', 'icloud-lock-check', 'used-iphone-12', 'iphone-13-worth-it', 'used-iphone-test', 'iphone-battery-health', 'iphone-sealed-active', 'trade-in-qom', 44849 ] ],
 ];
 
 function stlh_cat_intro_def(): ?array {

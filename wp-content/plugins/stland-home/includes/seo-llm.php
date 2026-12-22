@@ -9,8 +9,8 @@
 defined( 'ABSPATH' ) || exit;
 
 /** H1 برای برگه‌ها و فروشگاه، فقط اگر خودِ صفحه H1 ندارد */
-add_filter( 'the_content', static function ( $content ) {
-	if ( ! function_exists( 'stlh_seo_boost_on' ) || ! stlh_seo_boost_on() || is_admin() || ! is_page() || is_front_page() || ! in_the_loop() || ! is_main_query() ) {
+$stlh_h1 = static function ( $content ) {
+	if ( ! function_exists( 'stlh_seo_boost_on' ) || ! stlh_seo_boost_on() || is_admin() || ! is_page() || is_front_page() || (int) get_the_ID() !== (int) get_queried_object_id() ) {
 		return $content;
 	}
 	if ( false !== stripos( (string) $content, '<h1' ) ) {
@@ -21,8 +21,10 @@ add_filter( 'the_content', static function ( $content ) {
 		return $content;
 	}
 	$done = true;
-	return '<h1 class="stlh-h1-hidden" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">' . esc_html( get_the_title() ) . '</h1>' . $content;
-}, 5 );
+	return '<h1 class="stlh-h1-hidden" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">' . esc_html( stlh_seo_page_title() ?: get_the_title() ) . '</h1>' . $content;
+};
+add_filter( 'the_content', $stlh_h1, 5 );
+add_filter( 'elementor/frontend/the_content', $stlh_h1, 5 ); // «درباره ما» با صفحه‌ساز است و the_content جواب نمی‌داد
 
 add_action( 'woocommerce_before_shop_loop', static function (): void {
 	if ( function_exists( 'stlh_seo_boost_on' ) && stlh_seo_boost_on() && is_shop() && ! is_search() ) {
@@ -82,3 +84,38 @@ add_filter( 'wpseo_opengraph_image', static function ( $img ) {
 	}
 	return STLH_URL . 'assets/img/og-default.webp';
 }, 40 );
+
+/** عنوانِ گوگلِ چند برگه که عنوانِ ضعیف داشتند («استوک لند ؟»…)؛ عنوانِ دستیِ پیشخوان مقدم است */
+function stlh_seo_page_title(): string {
+	$q = get_queried_object();
+	if ( ! $q instanceof WP_Post || 'page' !== $q->post_type || '' !== trim( (string) get_post_meta( $q->ID, '_yoast_wpseo_title', true ) ) ) {
+		return '';
+	}
+	return [
+		'about'          => 'درباره استوک لند؛ فروشگاه آیفون نو و کارکرده در قم',
+		'iphone-price'   => 'کارشناسی قیمت آیفون کارکرده؛ گوشی من چند می‌ارزد؟',
+		'iphone-health'  => 'تست سلامت آیفون؛ بررسی رایگان قطعه‌به‌قطعه',
+		'iphone-compare' => 'مقایسه دو آیفون؛ مشخصات کنار هم',
+	][ $q->post_name ] ?? '';
+}
+$stlh_page_title = static function ( $title ) {
+	$t = function_exists( 'stlh_seo_boost_on' ) && stlh_seo_boost_on() ? stlh_seo_page_title() : '';
+	return '' !== $t ? $t . ' | ' . ( get_bloginfo( 'name' ) ?: 'استوک لند' ) : $title;
+};
+add_filter( 'wpseo_title', $stlh_page_title, 40 );
+add_filter( 'wpseo_opengraph_title', $stlh_page_title, 40 );
+
+/**
+ * هدایتِ کهنه‌ی افزونه‌ی سئو: `cellphone/آیفون` ← `cellphone/iphone`. نامکِ `iphone` حالا مالِ «آیفون نو» است، پس دسته‌ی مادرِ «آیفون»
+ * (همه‌ی گوشی‌ها) از منو به ۸ گوشیِ نو می‌رفت و صفحه‌ی «خرید آیفون» برای گوگل وجود نداشت (۱ دی ۱۴۰۵). فقط خوانده می‌شود؛ گزینه پاک نمی‌شود.
+ */
+add_filter( 'option_wpseo-premium-redirects-export-plain', static function ( $list ) {
+	if ( is_array( $list ) && ! is_admin() ) {
+		foreach ( array_keys( $list ) as $k ) {
+			if ( 'product-category/cellphone/آیفون' === trim( rawurldecode( (string) $k ), '/' ) ) {
+				unset( $list[ $k ] );
+			}
+		}
+	}
+	return $list;
+} );
