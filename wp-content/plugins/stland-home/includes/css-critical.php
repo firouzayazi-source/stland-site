@@ -199,6 +199,10 @@ function stlh_crit_on(): bool {
 }
 
 add_filter( 'litespeed_buffer_after', static function ( $html ) {
+	// صفحه‌ای که هم‌زمان با پاک شدنِ کش ساخته شود گاهی بی فایلِ ترکیبی بیرون می‌آید (سالم ولی کند، ۳۷ فایلِ جدا)؛ ذخیره نشود
+	if ( is_string( $html ) && stlh_crit_on() && ! empty( $GLOBALS['stlh_pc']['store'] ) && '1' === (string) get_option( 'litespeed.conf.optm-css_comb' ) && ! str_contains( $html, '/litespeed/css/' ) ) {
+		$GLOBALS['stlh_pc']['store'] = false;
+	}
 	if ( ! is_string( $html ) || ! stlh_crit_on() || ! preg_match( '#/wp-content(/litespeed/css/[\w-]+\.css)#', $html, $m ) || ! is_readable( WP_CONTENT_DIR . $m[1] ) ) {
 		return $html;
 	}
