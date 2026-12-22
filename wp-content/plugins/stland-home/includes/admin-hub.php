@@ -60,31 +60,37 @@ function stlh_hub_page(): void {
 		$links[] = [ 'گردونه شانس', stlh_wheel_url() ];
 	}
 	$links[] = [ 'صفحه‌ی اصلیِ سایت', home_url( '/' ) ];
+	$wc    = function_exists( 'wc_orders_count' );
+	$link  = static fn( string $st ): string => admin_url( 'admin.php?page=wc-orders&status=' . $st );
+	$kpis  = [];
+	if ( $wc ) {
+		$bank = (int) wc_orders_count( 'bank-sent' );
+		$kpis = [
+			[ (int) wc_orders_count( 'processing' ), 'سفارشِ آماده‌ی ارسال', $link( 'wc-processing' ), true ],
+			[ $bank, 'واریزِ منتظرِ تأیید', $link( 'wc-bank-sent' ), true ],
+			[ (int) wc_orders_count( 'on-hold' ), 'در انتظارِ بررسی', $link( 'wc-on-hold' ), true ],
+		];
+	}
+	$kpis[] = [ $c['wait'], 'منتظرِ خبرِ گوشی', admin_url( 'edit.php?post_type=' . STLH_WAIT_PT ), false ];
+	$times  = function_exists( 'stlh_perf_admin_times' ) ? stlh_perf_admin_times() : [];
+	$pages  = function_exists( 'stlh_pc_dir' ) ? count( (array) glob( stlh_pc_dir() . '/*.html' ) ) : 0;
 	?>
-	<style>
-		.stlh-hub{max-width:1100px;margin:20px auto 40px;padding:0 12px;color:#1f2430}
-		.stlh-hub *{box-sizing:border-box}
-		.stlh-hub h1{font-size:24px;font-weight:800;margin:0 0 4px}
-		.stlh-hub-sub{color:#646970;margin:0 0 20px}
-		.stlh-hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px}
-		.stlh-hub-card{position:relative;display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid #e2e4e7;border-radius:14px;padding:16px;text-decoration:none;color:inherit;transition:box-shadow .15s,transform .15s}
-		.stlh-hub-card:hover,.stlh-hub-card:focus{box-shadow:0 8px 24px rgba(0,0,0,.08);transform:translateY(-2px);color:inherit}
-		.stlh-hub-card .dashicons{width:40px;height:40px;font-size:24px;line-height:40px;text-align:center;border-radius:10px;background:#eef4ff;color:#2563eb}
-		.stlh-hub-card b{font-size:15px}
-		.stlh-hub-card span.d{font-size:12.5px;color:#646970;line-height:1.7}
-		.stlh-hub-n{position:absolute;inset-block-start:14px;inset-inline-end:14px;min-width:30px;padding:2px 9px;border-radius:999px;background:#f0f0f1;font-weight:800;font-size:13px;text-align:center}
-		.stlh-hub-n.on{background:#ef394e;color:#fff}
-		.stlh-hub-sec{margin:28px 0 10px;font-size:16px;font-weight:800}
-		.stlh-hub-box{background:#fff;border:1px solid #e2e4e7;border-radius:14px;padding:16px}
-		.stlh-hub-links{display:flex;flex-wrap:wrap;gap:8px}
-		.stlh-hub-links a{display:inline-block;padding:7px 14px;border-radius:999px;background:#f6f7f7;border:1px solid #e2e4e7;text-decoration:none}
-		.stlh-hub-upd{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-		.stlh-hub-upd .button{min-height:36px}
-	</style>
 	<div class="wrap stlh-hub" dir="rtl">
-		<h1>استوک لند</h1>
-		<p class="stlh-hub-sub">همه‌ی بخش‌های فروشگاه در یک جا. عددِ هر کارت تعدادِ موردهاست؛ قرمز یعنی منتظرِ کارِ شما.</p>
+		<div class="stlh-hub-h">
+			<div><h1>استوک لند</h1><p class="stlh-hub-sub">همه‌ی بخش‌های فروشگاه در یک جا</p></div>
+			<a class="stlh-btn" href="<?php echo esc_url( home_url( '/' ) ); ?>" target="_blank" rel="noopener"><span class="dashicons dashicons-external" aria-hidden="true"></span>دیدنِ سایت</a>
+		</div>
+		<?php if ( 'ok' === sanitize_key( $_GET['stlh_purged'] ?? '' ) ) : ?>
+			<div class="notice notice-success is-dismissible"><p>صفحه‌های آماده پاک شد؛ سایت خودش تا چند دقیقه از نو می‌سازدشان.</p></div>
+		<?php endif; ?>
 
+		<div class="stlh-kpis">
+			<?php foreach ( $kpis as [ $num, $t, $u, $hot ] ) : ?>
+				<a class="stlh-kpi<?php echo $hot && $num ? ' is-hot' : ''; ?>" href="<?php echo esc_url( $u ); ?>"><b><?php echo esc_html( stlh_fa( (string) $num ) ); ?></b><span><?php echo esc_html( $t ); ?></span></a>
+			<?php endforeach; ?>
+		</div>
+
+		<h2 class="stlh-hub-sec">بخش‌ها</h2>
 		<div class="stlh-hub-grid">
 			<?php foreach ( $cards as [ $icon, $title, $desc, $url, $num, $cap ] ) :
 				if ( ! current_user_can( $cap ) ) {
@@ -101,32 +107,49 @@ function stlh_hub_page(): void {
 			<?php endforeach; ?>
 		</div>
 
-		<?php if ( $upd && current_user_can( 'update_plugins' ) ) :
+		<?php if ( current_user_can( 'manage_options' ) ) :
 			$last = (array) get_option( 'stlu_auto_last', [] );
-			$when = (string) ( $last['at'] ?? $last['checked'] ?? '' ); ?>
-			<h2 class="stlh-hub-sec">به‌روزرسانی</h2>
-			<div class="stlh-hub-box stlh-hub-upd">
+			$when = (string) ( $last['checked'] ?? $last['at'] ?? '' ); ?>
+			<h2 class="stlh-hub-sec">وضعیتِ سایت</h2>
+			<div class="stlh-hub-box">
 				<div>
-					نسخه‌ی صفحه‌ی اصلی: <b dir="ltr"><?php echo esc_html( stlh_fa( STLH_VER ) ); ?></b>
-					<?php if ( '' !== $when ) : ?>
-						<br><span style="color:#646970;font-size:12.5px">آخرین بررسی: <?php echo esc_html( stlh_fa( (string) wp_date( 'Y/m/d H:i', (int) strtotime( $when ) ) ) ); ?></span>
-					<?php endif; ?>
+					<?php echo esc_html( stlh_fa( (string) $pages ) ); ?> صفحه‌ی آماده برای مشتری
+					<?php if ( ! empty( $times['n'] ) ) : ?><br>میانگینِ باز شدنِ پیشخوان: <?php echo esc_html( stlh_fa( number_format( $times['avg_ms'] / 1000, 1 ) ) ); ?> ثانیه<?php endif; ?>
+					<br>نسخه‌ی <bdi dir="ltr"><?php echo esc_html( stlh_fa( STLH_VER ) ); ?></bdi><?php echo '' !== $when ? '، آخرین بررسی ' . esc_html( stlh_jalali( (int) strtotime( $when ) ) . '، ' . stlh_fa( (string) wp_date( 'H:i', (int) strtotime( $when ) ) ) ) : ''; ?>
 				</div>
-				<div style="display:flex;gap:8px;flex-wrap:wrap">
-					<?php if ( function_exists( 'stlu_action_url' ) ) : ?>
-						<a class="button button-primary" href="<?php echo esc_url( stlu_action_url( 'now' ) ); ?>">به‌روزرسانی الان</a>
-					<?php endif; ?>
-					<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=stland-updater' ) ); ?>">جزئیات و تنظیمات</a>
-				</div>
+				<a class="stlh-btn" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=stlh_purge' ), 'stlh_purge' ) ); ?>">تازه کردنِ صفحه‌های سایت</a>
+				<?php if ( $upd && function_exists( 'stlu_action_url' ) && current_user_can( 'update_plugins' ) ) : ?>
+					<a class="stlh-btn" href="<?php echo esc_url( admin_url( 'admin.php?page=stland-updater' ) ); ?>">جزئیاتِ به‌روزرسانی</a>
+					<a class="stlh-btn stlh-btn--main" href="<?php echo esc_url( stlu_action_url( 'now' ) ); ?>">به‌روزرسانی الان</a>
+				<?php endif; ?>
 			</div>
 		<?php endif; ?>
 
 		<h2 class="stlh-hub-sec">پیوندهای سریع</h2>
-		<div class="stlh-hub-box stlh-hub-links">
+		<div class="stlh-hub-box">
 			<?php foreach ( $links as [ $t, $u ] ) : ?>
-				<a href="<?php echo esc_url( $u ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $t ); ?></a>
+				<a class="stlh-btn stlh-btn--sm" href="<?php echo esc_url( $u ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $t ); ?></a>
 			<?php endforeach; ?>
 		</div>
 	</div>
 	<?php
 }
+
+add_action( 'admin_enqueue_scripts', static function ( string $hook ): void {
+	if ( 'toplevel_page_' . STLH_HUB === $hook ) {
+		wp_enqueue_style( 'stlh-admin', STLH_URL . 'assets/css/admin.css', [], STLH_VER );
+	}
+} );
+
+/* «تازه کردنِ صفحه‌های سایت»: همان پاک‌سازیِ بعد از به‌روزرسانی؛ گرم‌کردنِ خودکار دوباره می‌سازدشان */
+add_action( 'admin_post_stlh_purge', static function (): void {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( 'forbidden', 403 );
+	}
+	check_admin_referer( 'stlh_purge' );
+	stlh_cache_flush();
+	stlh_pc_purge();
+	do_action( 'litespeed_purge_all' );
+	wp_safe_redirect( admin_url( 'admin.php?page=' . STLH_HUB . '&stlh_purged=ok' ) );
+	exit;
+} );
