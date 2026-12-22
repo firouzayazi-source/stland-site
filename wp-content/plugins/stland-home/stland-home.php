@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       StockLand Home
  * Description:       صفحه اصلی داینامیک استوک لند — بنر، دسته‌ها، ردیف محصولات، پیشنهاد ویژه، شبکه‌ها، سوالات متداول و مقالات. شورت‌کد: [stl_home]
- * Version:           1.84.157
+ * Version:           1.84.158
  * Requires at least: 6.3
  * Requires PHP:      8.1
  * Requires Plugins:  woocommerce
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'STLH_VER', '1.84.157' );
+define( 'STLH_VER', '1.84.158' );
 // نسخه‌ی قرارداد با حسابداری (contract/card-meta.json) — پنلِ سلامتِ حسابداری با آن می‌سنجد
 define( 'STLH_CONTRACT', 10 );
 define( 'STLH_DIR', plugin_dir_path( __FILE__ ) );
@@ -93,6 +93,7 @@ require_once STLH_DIR . 'includes/ua-device.php';
 require_once STLH_DIR . 'includes/css-purge.php';
 require_once STLH_DIR . 'includes/css-critical.php';
 require_once STLH_DIR . 'includes/ui-polish.php';
+require_once STLH_DIR . 'includes/home-extras.php';
 require_once STLH_DIR . 'includes/loc-debug.php';
 require_once STLH_DIR . 'includes/loc-fix.php';
 require_once STLH_DIR . 'includes/price-display.php';

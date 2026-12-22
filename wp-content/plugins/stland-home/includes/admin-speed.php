@@ -235,3 +235,86 @@ add_action( 'admin_head', static function (): void {
 		. '.redux-container input[type=text],.redux-container select,.redux-container textarea{max-width:100%!important;box-sizing:border-box}'
 		. '}</style>';
 } );
+
+/*
+ * ─── ۲ دی ۱۴۰۵ (صاحب فروشگاه: «سرعت پیشخوان رو بالا ببر») ───
+ *
+ * ۱. حافظه‌ی موقتِ سرور (Redis) برای پیشخوان خاموش بود (`object-admin`ِ لایت‌اسپید): هر صفحه‌ی پیشخوان همه‌ی گزینه‌ها، کاربر،
+ *    دسته‌ها و محصول‌ها را از نو از پایگاه داده می‌خواند. نوشتن از قبل هم به همان حافظه می‌رفت (`_store` بی‌شرط است)، پس خواندنش
+ *    در پیشخوان همان داده‌ی سایت را می‌دهد. یک بار، از راهِ رسمیِ خودِ لایت‌اسپید. برگشت: «کشِ شیء ← Cache WP-Admin».
+ */
+add_action( 'wp_loaded', static function (): void {
+	if ( get_option( 'stlh_oc_admin' ) || 'cli' === PHP_SAPI || ! defined( 'LSCWP_V' ) || ! get_option( 'litespeed.conf.object' ) ) {
+		return;
+	}
+	update_option( 'stlh_oc_admin', gmdate( 'c' ), false );
+	do_action( 'litespeed_save_conf', [ 'object-admin' => true ] );
+}, 20 );
+
+/* ۲. پرسشِ «نسخه‌ی تازه هست؟» از wordpress.org وسطِ باز شدنِ صفحه نه؛ همان کار را cronِ سرور روزی دو بار می‌کند */
+add_action( 'admin_init', static function (): void {
+	global $pagenow;
+	if ( ! defined( 'DISABLE_WP_CRON' ) || in_array( $pagenow, [ 'update-core.php', 'plugins.php', 'themes.php' ], true ) ) {
+		return;
+	}
+	foreach ( [ '_maybe_update_core', '_maybe_update_plugins', '_maybe_update_themes' ] as $f ) {
+		remove_action( 'admin_init', $f );
+	}
+}, 0 );
+
+/* ۳. فایل‌هایی که قالب و افزونه‌ها در همه‌ی صفحه‌های پیشخوان می‌ریزند ولی فقط در یکی دو صفحه لازم‌اند */
+add_action( 'admin_enqueue_scripts', static function (): void {
+	global $pagenow;
+	$page = sanitize_key( (string) ( $_GET['page'] ?? '' ) );
+	$ours = (bool) preg_match( '/^(stland|stlh)-/', $page );
+	// «تازه‌های باکالا»: پنجره و فهرستش فقط در تنظیماتِ خودِ قالب
+	if ( ! str_starts_with( $page, 'bakala' ) && ! isset( $_GET['bakala_wn'] ) ) {
+		wp_dequeue_script( 'bakala-wn-popup' );
+		wp_dequeue_style( 'bakala-wn-popup' );
+	}
+	// select2ِ قالب فقط برای «محصولاتِ مرتبط» در ویرایشِ محصول
+	$plain = in_array( $pagenow, [ 'index.php', 'edit.php', 'upload.php', 'edit-comments.php', 'users.php', 'plugins.php', 'nav-menus.php', 'update-core.php' ], true );
+	if ( $ours || 'wc-orders' === $page || ( '' === $page && $plain ) ) {
+		foreach ( [ 'bakala-admin-select2', 'bakala-select2' ] as $h ) {
+			wp_dequeue_script( $h );
+			wp_dequeue_style( $h );
+		}
+	}
+	// صفحه‌های خودمان، سفارش‌ها و داشبورد به صفحه‌ساز و افزونه‌ی سئو کاری ندارند
+	if ( $ours || 'wc-orders' === $page || 'index.php' === $pagenow ) {
+		foreach ( [ wp_scripts(), wp_styles() ] as $deps ) {
+			foreach ( $deps->queue as $h ) {
+				if ( preg_match( '/^(elementor|e-|yoast-seo|wp-seo)/', $h ) && ! str_contains( $h, 'admin-bar' ) && ! str_contains( $h, 'adminbar' ) ) {
+					$deps->dequeue( $h );
+				}
+			}
+		}
+	}
+}, PHP_INT_MAX );
+
+add_action( 'admin_bar_menu', static function ( $bar ): void {
+	if ( is_admin() && ! str_starts_with( (string) ( $_GET['page'] ?? '' ), 'bakala' ) ) {
+		$bar->remove_node( 'bakala_whats_new' ); // بی فایلِ بالا دکمه‌اش کاری نمی‌کرد؛ در تنظیماتِ قالب هست
+	}
+}, 999 );
+
+/* ۴. تپشِ پس‌زمینه: بیرون از ویرایشِ نوشته و محصول هر دو دقیقه یک بار، نه هر ۱۵ تا ۶۰ ثانیه */
+add_filter( 'heartbeat_settings', static function ( array $s ): array {
+	global $pagenow;
+	if ( is_admin() && ! in_array( $pagenow, [ 'post.php', 'post-new.php' ], true ) ) {
+		$s['interval'] = 120;
+	}
+	return $s;
+}, 99 );
+
+/* ۵. منوی پیشخوان: با رفتنِ موس (یا لمس) روی پیوند، صفحه‌اش از همان لحظه گرفته می‌شود تا کلیک فوری باشد. فقط پیوندِ ساده، نه «کار» */
+add_action( 'admin_footer', static function (): void {
+	$not = ':not([href*="action="]):not([href*="nonce"]):not([href*="update-core"]):not([href*="do="]):not([target])';
+	echo '<script type="speculationrules">' . wp_json_encode( [
+		'prefetch' => [ [
+			'source'    => 'document',
+			'where'     => [ 'selector_matches' => '#adminmenu a[href$=".php"]' . $not . ',#adminmenu a[href*=".php?"]' . $not . ',.stlh-hub a[href*="/wp-admin/"]' . $not ],
+			'eagerness' => 'moderate',
+		] ],
+	], JSON_UNESCAPED_SLASHES ) . '</script>';
+} );

@@ -123,7 +123,7 @@ function stlh_perf_report(): array {
 		'profile'         => function_exists( 'stlh_prof_report' ) ? stlh_prof_report() : null,
 		'profile_token'   => function_exists( 'stlh_prof_token' ) ? stlh_prof_token() : '',
 		'profile_last'    => get_transient( 'stlh_prof_last' ) ?: null,
-		'slow_http'       => array_values( array_filter( (array) get_transient( 'stlh_slow_http' ) ) ),
+		'slow_http'       => array_values( array_filter( (array) get_option( 'stlh_slow_http', [] ) ) ),
 		'warm_last'       => get_option( 'stlh_warm_last', null ),
 		'purge_log'       => array_reverse( (array) get_option( 'stlh_purge_log', [] ) ),
 		'home_warm_last'  => get_option( 'stlh_home_warm_last', null ),
@@ -213,7 +213,7 @@ add_action( 'http_api_debug', static function ( $response, $context, $class, $ar
 		return;
 	}
 	$where = wp_doing_cron() ? 'cron' : ( wp_doing_ajax() ? 'ajax' : ( ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ? 'rest' : ( is_admin() ? 'admin' : 'front' ) ) );
-	$list  = array_filter( (array) get_transient( 'stlh_slow_http' ) );
+	$list  = array_filter( (array) get_option( 'stlh_slow_http', [] ) );
 	array_unshift( $list, [
 		'at'      => gmdate( 'c' ),
 		'host'    => $host,
@@ -223,7 +223,7 @@ add_action( 'http_api_debug', static function ( $response, $context, $class, $ar
 		'where'   => $where,
 		'timeout' => $args['timeout'] ?? null,
 	] );
-	set_transient( 'stlh_slow_http', array_slice( $list, 0, 40 ), WEEK_IN_SECONDS );
+	update_option( 'stlh_slow_http', array_slice( $list, 0, 40 ), false );
 }, 10, 5 );
 
 add_action( 'shutdown', static function (): void {
@@ -241,20 +241,38 @@ add_action( 'shutdown', static function (): void {
 			$page .= ( str_contains( $page, '?' ) ? '&' : '?' ) . $k . '=' . sanitize_key( (string) $_GET[ $k ] );
 		}
 	}
-	$list = array_filter( (array) get_transient( 'stlh_admin_times' ) );
+	$list = array_filter( (array) get_option( 'stlh_admin_times', [] ) );
 	array_unshift( $list, [
 		'at'      => gmdate( 'c' ),
 		'page'    => $page,
 		'ms'      => (int) round( ( microtime( true ) - $start ) * 1000 ),
 		'queries' => (int) $wpdb->num_queries,
 		'mb'      => round( memory_get_peak_usage( true ) / 1048576, 1 ),
+		'js'      => count( wp_scripts()->done ),
+		'css'     => count( wp_styles()->done ),
+		'oc'      => (bool) get_option( 'litespeed.conf.object-admin' ),
+		'files'   => stlh_perf_asset_owners(),
 	] );
-	set_transient( 'stlh_admin_times', array_slice( $list, 0, 50 ), WEEK_IN_SECONDS );
+	update_option( 'stlh_admin_times', array_slice( $list, 0, 50 ), false ); // گزینه نه ترنزینت: هر پاک‌سازیِ کش ترنزینت‌ها را هم می‌برد و هیچ‌وقت عددی نمی‌ماند
 }, PHP_INT_MAX );
+
+/** فایل‌های فرستاده‌شده‌ی این صفحه، به تفکیکِ افزونه/قالب: [نام => تعداد] */
+function stlh_perf_asset_owners(): array {
+	$n = [];
+	foreach ( [ wp_scripts(), wp_styles() ] as $d ) {
+		foreach ( $d->done as $h ) {
+			if ( preg_match( '#/(?:plugins|themes)/([^/]+)/#', (string) ( $d->registered[ $h ]->src ?? '' ), $m ) ) {
+				$n[ $m[1] ] = ( $n[ $m[1] ] ?? 0 ) + 1;
+			}
+		}
+	}
+	arsort( $n );
+	return $n;
+}
 
 /** آخرین صفحه‌های پیشخوان + خلاصه (میانگین و بیشینه) */
 function stlh_perf_admin_times(): array {
-	$list = array_values( array_filter( (array) get_transient( 'stlh_admin_times' ) ) );
+	$list = array_values( array_filter( (array) get_option( 'stlh_admin_times', [] ) ) );
 	if ( ! $list ) {
 		return [ 'n' => 0, 'rows' => [] ];
 	}
@@ -271,6 +289,9 @@ function stlh_perf_litespeed_conf(): ?array {
 	$out  = [ 'version' => LSCWP_V ];
 	$rows = $wpdb->get_results( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE 'litespeed.conf.%' AND (option_name LIKE 'litespeed.conf.cache%' OR option_name LIKE 'litespeed.conf.optm%' OR option_name LIKE 'litespeed.conf.object%' OR option_name LIKE 'litespeed.conf.guest%' OR option_name LIKE 'litespeed.conf.media-lazy%' OR option_name LIKE 'litespeed.conf.cdn%')", ARRAY_A );
 	foreach ( $rows as $r ) {
+		if ( 'litespeed.conf.object-pswd' === $r['option_name'] ) {
+			continue; // رمز در گزارش نیاید
+		}
 		$k = substr( $r['option_name'], strlen( 'litespeed.conf.' ) );
 		$v = maybe_unserialize( $r['option_value'] );
 		// فهرست‌های بلند (استثناها) فقط تعدادشان

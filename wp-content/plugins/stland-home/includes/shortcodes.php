@@ -64,12 +64,12 @@ add_shortcode( 'stl_home', function (): string {
 	stlh_assets();
 	// قیمت و قرصِ تخفیفِ کارت داخلِ خودِ صفحه هم می‌آید (۱۷ آبان ۱۴۰۵): CSSِ بحرانی و ترکیبیِ LiteSpeed قاعده‌های تازه‌ی home.css
 	// را دیر یا اصلاً نمی‌آورد و صاحب فروشگاه «۶٪»ِ سیاه و قیمتِ راست‌چین دید.
-	$out = '<style id="stlh-card-price">' . stlh_card_price_css() . '</style>';
+	$out = '<style id="stlh-card-price">' . stlh_card_price_css() . '</style>' . stlh_notice_bar();
 	foreach ( array_unique( stlh_lines( (string) stlh_opt( 'order' ) ) ) as $key ) {
 		if ( 'flash_deal' === $key ) {
 			continue; // ادغام در «فروش ویژه» (۲۸ آذر ۱۴۰۵)
 		}
-		$out .= stlh_section( $key );
+		$out .= stlh_on_device( $key, stlh_section( $key ) );
 	}
 	return $out;
 } );

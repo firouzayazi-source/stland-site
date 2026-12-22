@@ -7,7 +7,7 @@
  *  ۳. کارتِ فهرست هم وضعیت/رنگ، باتری و رجیستری دارد — همان داده‌ی کارتِ صفحه‌ی اصلی.
  *  ۴. ستاره‌ی «۵» ساختگیِ قالب برای کالای بی‌نظر پنهان است؛ با اولین نظرِ واقعی خودش برمی‌گردد.
  *  ۵. دفترچه‌ی سلامت در گوشی بالای صفحه، زیرِ مشخصات.
- *  ۶. نوارِ اعتماد زیرِ بنر و دکمه روی بنر (`render.php`)؛ آیکن‌ها وسط و هم‌فاصله.
+ *  ۶. آیکن‌های سربرگ و منوی پایین وسط و هم‌فاصله. (دکمه‌ی بنر و دسته‌های کشیدنی: `home-extras.php`)
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -26,17 +26,9 @@ add_action( 'wp_head', static function (): void {
 		. '.product-section>.stl-hc{border:0!important;padding:0!important;margin:0 0 16px!important}'
 		. '}'
 		. '@media(max-width:576px){'
-		. '.st-category-grid{flex-wrap:wrap!important;justify-content:center!important;overflow:visible!important;gap:8px!important;padding:2px 0!important}'
-		. '.st-category-card{flex:0 0 calc((100% - 24px)/4)!important;width:auto!important;min-width:0;height:auto!important;min-height:104px!important;padding:12px 4px 10px!important;align-items:center}'
-		. '.st-category-card .st-icon-box{width:48px!important;height:48px!important;margin:0 auto 8px!important;border-radius:14px!important}.st-category-card .st-icon-box svg{width:31px!important;height:31px!important}'
-		. '.st-category-card .st-cat-name{font-size:11.5px!important;line-height:1.5!important;text-align:center}'
 		. '.st-pr-card .st-cb{font-size:10.5px!important;height:20px!important}'
 		. '}'
 		. '.custom-stars{display:none!important}body.stlh-norate .white_catrating,body.stlh-norate .star-average,body.stlh-norate .star-count{display:none!important}'
-		// نوارِ اعتماد: چهار خانه‌ی مساوی، آیکن وسط
-		. '.st-trust-wrapper{padding:14px 12px 4px!important;content-visibility:visible!important}.st-trust-list{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;max-width:1200px;margin:0 auto!important}'
-		. '.st-trust-item{flex-direction:row!important;align-items:center!important;gap:10px!important}'
-		. '@media(max-width:767px){.st-trust-item{flex-direction:column!important;justify-content:flex-start!important;text-align:center!important;gap:6px!important;padding:10px 4px!important;border:0!important;background:none!important;box-shadow:none!important}.st-trust-text{align-items:center!important}.st-trust-text strong{font-size:11.5px!important;line-height:1.6!important}.st-trust-text span{display:none!important}.st-trust-icon{margin:0 auto!important;width:38px!important;height:38px!important}}'
 		. '.bk-blog-av{background:#0b1220 url(' . esc_url( STLH_URL . 'assets/img/author.webp?v=' . STLH_VER ) . ') center/cover no-repeat!important;color:transparent!important;font-size:0!important}';
 	if ( stlh_is_catalog() ) {
 		$css .= stlh_catalog_polish_css();
@@ -146,21 +138,15 @@ add_filter( 'wpseo_schema_article', static function ( $d ) {
 	return $d;
 }, 99 );
 
-/* ─── یک بار: نوارِ اعتماد زیرِ بنر، با چهار دلیلِ واقعیِ خرید ─── */
+/* ─── یک بار: نوارِ اعتماد از صفحه‌ی اصلی برداشته شد (صاحب فروشگاه، ۲ دی ۱۴۰۵)؛ در تنظیمات می‌شود دوباره روشنش کرد ─── */
 add_action( 'init', static function (): void {
-	if ( get_option( 'stlh_polish_v1' ) ) {
+	if ( get_option( 'stlh_polish_v2' ) ) {
 		return;
 	}
 	$o = get_option( STLH_OPT );
-	if ( is_array( $o ) ) {
-		$keys = array_values( array_diff( stlh_lines( (string) ( $o['order'] ?? stlh_defaults()['order'] ) ), [ 'trust' ] ) );
-		$at   = array_search( 'banner', $keys, true );
-		array_splice( $keys, false === $at ? 0 : $at + 1, 0, [ 'trust' ] );
-		$o['order'] = implode( "\n", $keys );
-		if ( str_contains( (string) ( $o['trust'] ?? '' ), 'گارانتی اصالت|تضمین اصالت و سلامت کالا' ) ) {
-			$o['trust'] = stlh_defaults()['trust'];
-		}
+	if ( is_array( $o ) && ! empty( $o['order'] ) ) {
+		$o['order'] = implode( "\n", array_values( array_diff( stlh_lines( (string) $o['order'] ), [ 'trust' ] ) ) );
 		update_option( STLH_OPT, $o );
 	}
-	update_option( 'stlh_polish_v1', 1, false );
+	update_option( 'stlh_polish_v2', 1, false );
 }, 45 );
