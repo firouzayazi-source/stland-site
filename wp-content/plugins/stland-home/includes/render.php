@@ -79,7 +79,14 @@ function stlh_banner_picture( array $s, bool $first ): string {
 		'<picture>%s<img src="%s" srcset="%s" sizes="100vw" width="%d" height="%d" alt="%s" %s decoding="async"></picture>',
 		$source, esc_url( $src[0] ), esc_attr( $set( $main, $src[0] ) ), $src[1], $src[2], esc_attr( $alt ), $first ? 'fetchpriority="high" data-no-lazy="1"' : 'loading="lazy"'
 	);
-	return ! empty( $s['link'] ) ? '<a href="' . esc_url( (string) $s['link'] ) . '">' . $pic . '</a>' : $pic;
+	// بنرِ بی‌پیوند هم به گوشی‌های موجود می‌رود، با دکمه‌ی پیدا (بازبینیِ طراحی، ۲ دی ۱۴۰۵)
+	$url = (string) ( $s['link'] ?? '' ) ?: ( function_exists( 'stlh_app_list_url' ) ? (string) stlh_app_list_url() : '' );
+	$btn = $first ? trim( stlh_label( 'banner_btn' ) ) : '';
+	if ( '' === $url ) {
+		return $pic;
+	}
+	return '<a class="stlh-bn" style="display:block;position:relative" href="' . esc_url( $url ) . '">' . $pic
+		. ( '' !== $btn ? '<span class="stlh-bn-cta">' . esc_html( $btn ) . '</span><style>.stlh-bn-cta{position:absolute;right:16px;bottom:16px;z-index:2;display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border-radius:12px;background:#fff;color:#0f172a;font-size:14px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.28)}@media(min-width:992px){.stlh-bn-cta{right:6%;bottom:34px;min-height:50px;padding:0 28px;font-size:16px}}</style>' : '' ) . '</a>';
 }
 
 function stlh_banner(): string {

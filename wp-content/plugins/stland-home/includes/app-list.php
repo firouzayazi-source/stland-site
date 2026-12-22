@@ -271,7 +271,7 @@ function stlh_app_list_sections(): array {
 
 /** برچسبِ بلندی که از Novo وسطِ جمله بریده آمده («…تغییر می‌کند؛ برای ق») تا پایانِ جمله‌ی اولش کوتاه می‌شود */
 function stlh_app_list_chip( string $c ): string {
-	return mb_strlen( $c ) >= 40 && preg_match( '/^(.{8,}?)[؛.،]/u', $c, $m ) ? trim( $m[1] ) : $c;
+	return mb_strlen( $c ) >= 40 && preg_match( '/^(.{8,}?)[؛.،]/u', $c, $m ) ? trim( $m[1] ) : stlh_color_fa( $c );
 }
 
 function stlh_app_list_card( WC_Product $p, array $chips ): string {

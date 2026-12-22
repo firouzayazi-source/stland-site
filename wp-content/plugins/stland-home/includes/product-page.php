@@ -175,15 +175,22 @@ CSS;
  * جای کارت: آخرِ ستونِ خلاصه، همان‌جا که باکسِ ویژه و هشدار نشسته‌اند
  * (`woocommerce_single_product_end` در هر دو نسخه‌ی دسکتاپ و گوشیِ باکالا).
  */
-add_action( 'woocommerce_single_product_end', static function (): void {
-	$id = get_the_ID();
-	$h  = $id ? stlh_health_data( (int) $id ) : null;
+function stlh_health_print(): void {
+	static $done = false; // گوشی: زیرِ مشخصات (بازبینیِ طراحی، ۲ دی ۱۴۰۵)؛ رایانه: همان جای قبلی
+	if ( $done || ( 'woocommerce_single_product_summary' === current_action() && ! ( function_exists( 'is_mobile_or_tablet' ) && is_mobile_or_tablet() ) ) ) {
+		return;
+	}
+	$done = true;
+	$id   = get_the_ID();
+	$h    = $id ? stlh_health_data( (int) $id ) : null;
 	if ( $h ) {
 		echo stlh_health_card( $h ); // phpcs:ignore — مقادیر داخلِ تابع escape شده‌اند
 	} elseif ( $id && '' !== ( $note = stlh_health_note( (int) $id ) ) ) {
 		echo '<section class="stl-hc stl-hc--solo">' . stlh_health_note_html( $note ) . '</section>'; // phpcs:ignore
 	}
-}, 99 );
+}
+add_action( 'woocommerce_single_product_summary', 'stlh_health_print', 1 );
+add_action( 'woocommerce_single_product_end', 'stlh_health_print', 99 );
 
 /*
  * کادرِ کوچکِ «توضیحِ فروشنده» در ستونِ کناریِ ویرایشِ محصول — فقط برای کسی که حقِ ویرایشِ همان محصول را دارد.
