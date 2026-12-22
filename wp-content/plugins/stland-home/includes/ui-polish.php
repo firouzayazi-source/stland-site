@@ -132,6 +132,19 @@ add_filter( 'get_the_author_display_name', $stlh_author );
 unset( $stlh_author );
 add_filter( 'author_link', static fn( $l, $id ) => (int) $id ? $l : home_url( '/about/' ), 20, 2 );
 
+/* همان نام در دادهٔ ساختاریافته‌ی گوگل؛ پیش از این "author" بی‌نام بود */
+add_filter( 'wpseo_schema_article', static function ( $d ) {
+	if ( is_array( $d ) && '' === trim( (string) ( $d['author']['name'] ?? '' ) ) ) {
+		$d['author'] = [
+			'@type'    => 'Person',
+			'name'     => stlh_label( 'post_author' ),
+			'url'      => home_url( '/about/' ),
+			'worksFor' => [ '@id' => home_url( '/#organization' ) ],
+		];
+	}
+	return $d;
+}, 99 );
+
 /* ─── یک بار: نوارِ اعتماد زیرِ بنر، با چهار دلیلِ واقعیِ خرید ─── */
 add_action( 'init', static function (): void {
 	if ( get_option( 'stlh_polish_v1' ) ) {
