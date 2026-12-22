@@ -128,7 +128,7 @@ function stlh_tb_css(): string {
 		. '.stlh-tb-tx b{font-size:22px;line-height:1.35;font-weight:900;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.35)}'
 		. '.stlh-tb-tx small{font-size:13px;line-height:1.75;font-weight:500;color:rgba(255,255,255,.78)}'
 		. '.stlh-tb-btn{display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:7px 16px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;'
-		. 'border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.06);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .2s,border-color .2s}'
+		. 'border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.06);transition:background .2s,border-color .2s}'
 		. '.stlh-tb-btn svg{width:16px;height:16px;flex:0 0 16px}.stlh-tb:hover .stlh-tb-btn{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.6)}'
 		. '.stlh-tb-c1 .stlh-tb{min-height:190px}.stlh-tb-c1 .stlh-tb-tx{max-width:60%}'
 		. '.stlh-tb-c3 .stlh-tb,.stlh-tb-c4 .stlh-tb{min-height:250px;padding:20px 18px;align-items:flex-start}.stlh-tb-c3 .stlh-tb-tx,.stlh-tb-c4 .stlh-tb-tx{max-width:100%;margin-inline-start:0}'

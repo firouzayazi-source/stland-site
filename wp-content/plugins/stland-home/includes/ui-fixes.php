@@ -43,7 +43,8 @@ add_action( 'wp_head', static function (): void {
  */
 add_action( 'wp_head', static function (): void {
 	echo '<style id="stlh-fit">@media(max-width:991px){.bk-blog-aside,.bk-blog-widgets,.bk-blog-widgets>*{min-width:0!important;max-width:100%!important}.scale-reviews-compact{box-sizing:border-box;max-width:100%}}'
-		. '.swiper-responsive-product-slider:not(.swiper-initialized) .swiper-slide:not(:first-child){display:none}</style>';
+		. '.swiper-responsive-product-slider:not(.swiper-initialized) .swiper-slide:not(:first-child){display:none}'
+		. STLH_COOKIE_CSS . '</style>';
 }, 99 );
 
 /* عکسِ بالای مقاله بزرگ‌ترین چیزِ صفحه است: بارگذاریِ تنبل نداشته باشد */
@@ -55,3 +56,13 @@ add_filter( 'wp_get_attachment_image_attributes', static function ( $attr, $att 
 	}
 	return $attr;
 }, 20, 2 );
+
+/*
+ * اعلانِ کوکی: نوارِ کوچکِ پایینِ صفحه، نه پرده‌ی تاریک (صاحب فروشگاه تأیید کرد، ۲ دی ۱۴۰۵) — پیش از آن تا مشتری جواب نمی‌داد
+ * هیچ دکمه‌ای (حتی «افزودن به سبد») کار نمی‌کرد. دکمه‌ها و ثبتِ انتخاب همان کدِ قالب است؛ متنِ کوتاه در `STLH_BAKALA_SET`.
+ */
+const STLH_COOKIE_CSS = '#gdpr-notice.bk-gdpr-wrapper{width:auto!important;height:auto!important;inset:auto 0 calc(86px + env(safe-area-inset-bottom)) 0!important;padding:0 12px!important;background:none!important;pointer-events:none;z-index:9990!important}'
+	. '#gdpr-notice .bk-gdpr-container{position:static!important;pointer-events:auto;flex-direction:row!important;gap:10px!important;width:auto!important;max-width:560px!important;padding:8px 12px!important;border-radius:12px!important;box-shadow:0 6px 20px rgba(0,0,0,.25)}'
+	. '#gdpr-notice .bk-gdpr-content>i{display:none}#gdpr-notice .bk-gdpr-text{margin:0!important;padding:0!important;font-size:12.5px!important;line-height:1.7!important;letter-spacing:0!important}#gdpr-notice .bk-gdpr-link{font-size:12.5px!important;white-space:nowrap;text-decoration:underline;letter-spacing:0!important}'
+	. '#gdpr-notice .bk-gdpr-buttons{gap:6px!important;flex:none}#gdpr-notice .bk-gdpr-buttons button{width:auto!important;min-width:52px;height:36px!important;padding:0 12px!important;font-size:13px!important}'
+	. '@media(min-width:992px){#gdpr-notice.bk-gdpr-wrapper{inset:auto auto 18px 18px!important}}';

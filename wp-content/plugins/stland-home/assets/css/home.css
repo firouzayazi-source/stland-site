@@ -573,8 +573,6 @@ body.home { overflow-x: clip; }
     font-size: 10px; font-weight: 800;
     padding: 4px 10px;
     border-radius: 8px;
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
     z-index: 3;
     box-shadow: 0 2px 8px rgba(0,0,0,.05);
 }
@@ -755,8 +753,6 @@ body.home { overflow-x: clip; }
     padding: 5px 8px;
     border-radius: 8px;
     white-space: nowrap;
-    -webkit-backdrop-filter: blur(4px);
-    backdrop-filter: blur(4px);
 }
 .st-pr-img { position: relative; }
 .st-pr-badges { position: absolute; top: 8px; right: 8px; left: 8px; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }
@@ -1148,7 +1144,6 @@ body.home { overflow-x: clip; }
     color: #334155;
     font-size: 9.5px; font-weight: 700; line-height: 1;
     white-space: nowrap;
-    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
 }
 .st-cb svg { flex: 0 0 auto; }
 .st-cb.is-good svg { color: #0f9f6e; }

@@ -79,9 +79,9 @@ function stlh_finder(): string {
 		. '<p class="stlh-fx-none" hidden>' . esc_html( stlh_label( 'finder_none' ) ) . ' <a href="' . esc_url( stlh_wa_link( stlh_label( 'finder_wa' ) ) ) . '" target="_blank" rel="noopener">' . esc_html( stlh_label( 'ask_whatsapp' ) ) . '</a></p>'
 		. '<script data-no-optimize="1">(function(){var r=document.getElementById("stlh-finder");if(!r)return;var f=r.querySelector("form"),row=r.querySelector(".st-pr-row"),it=[].slice.call(r.querySelectorAll(".stlh-fx-it")),c=r.querySelector(".stlh-fx-count"),n=r.querySelector(".stlh-fx-none"),'
 		. 'fa=function(x){return String(x).replace(/\d/g,function(d){return "۰۱۲۳۴۵۶۷۸۹"[d]})},T=' . wp_json_encode( stlh_label( 'finder_count' ) ) . ';'
-		. 'function run(){var p=+f.p.value,g=+f.g.value,b=+f.b.value,k=0;it.forEach(function(e){var ok=(!p||+e.dataset.p<=p)&&(!g||+e.dataset.g===g)&&(!b||+e.dataset.b>=b);e.hidden=!ok;if(ok)k++});'
-		. 'c.textContent=k?T.replace("{تعداد}",fa(k)):"";n.hidden=!!k;row.parentNode.hidden=!k;row.scrollLeft=0;row.dispatchEvent(new Event("scroll"))}'
-		. 'f.addEventListener("change",run);run()})();</script>'
+		. 'function run(i){var p=+f.p.value,g=+f.g.value,b=+f.b.value,k=0;it.forEach(function(e){var ok=(!p||+e.dataset.p<=p)&&(!g||+e.dataset.g===g)&&(!b||+e.dataset.b>=b);e.hidden=!ok;if(ok)k++});'
+		. 'c.textContent=k?T.replace("{تعداد}",fa(k)):"";n.hidden=!!k;row.parentNode.hidden=!k;if(i===1)return;row.scrollLeft=0;row.dispatchEvent(new Event("scroll"))}'
+		. 'f.addEventListener("change",run);run(1)})();</script>'
 		. '</div></section>';
 }
 

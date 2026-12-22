@@ -17,6 +17,12 @@ const STLH_CRIT_ICONS = [
 	'fa' => 'U+f002,U+f004,U+f005,U+f007,U+f00c,U+f00d,U+f015,U+f017,U+f025,U+f02b,U+f053,U+f054,U+f057,U+f058,U+f05a,U+f060,U+f061,U+f067,U+f068,U+f06a,U+f06e,U+f070,U+f071,U+f077,U+f078,U+f07a,U+f095,U+f0a8,U+f0a9,U+f0c9,U+f0d1,U+f0e0,U+f104,U+f105,U+f106,U+f107,U+f110,U+f111,U+f129,U+f1ad,U+f1f8,U+f290,U+f2ed,U+f2f1,U+f3c5,U+f3ce',
 	'bk' => 'U+e009,U+e019,U+e01f,U+e025,U+e035,U+e037,U+e03a,U+e045,U+e046,U+e04c,U+e050,U+e055,U+e05e,U+e06c,U+e07c,U+e080,U+e08e,U+e092,U+e099,U+e09a,U+e09b,U+e09c,U+e09e,U+e0a5,U+e0b3,U+e0ba,U+e0bc,U+e0bf,U+e0c1,U+e0cd,U+e0dc,U+e0f5,U+e0fb,U+e108,U+e119,U+e12a,U+e134,U+e136,U+e139,U+e149,U+e15f,U+e161,U+e163,U+e16b,U+e175,U+e17a,U+e17e,U+e180,U+e182,U+e185,U+e189,U+e18b,U+e18d,U+e191,U+e193,U+e1d5,U+e1d8,U+e1e3,U+e1ed',
 ];
+/**
+ * فایلِ کامل بعد از بالا آمدنِ صفحه و در لحظه‌ی بیکاریِ گوشی اعمال می‌شود: محاسبه‌ی دوباره‌ی همه‌ی قاعده‌ها روی گوشیِ ضعیف
+ * ~۳۰۰ میلی‌ثانیه است و پیش از این وسطِ راه افتادنِ اسکریپت‌ها می‌افتاد.
+ * سقفِ ۴ ثانیه: نشانِ بیرونی (اینماد) که دیر بیاید رویدادِ load را عقب می‌اندازد.
+ */
+const STLH_CRIT_SWAP  = "var l=this,d=0;l.onload=null;function f(){l.media='all'}function a(){if(d++)return;setTimeout(function(){window.requestIdleCallback?window.requestIdleCallback(f,{timeout:2000}):f()},300)}if(document.readyState=='complete')a();else{window.addEventListener('load',a);setTimeout(a,4000)}";
 /** کلاس‌هایی که اسکریپت‌ها بعداً می‌گذارند؛ قاعده‌هایشان همیشه می‌ماند */
 const STLH_CRIT_STATE = '/^(?:active|show|shown|open|opened|close|closed|loaded|loading|hidden|hide|in|out|fade|collapse|collapsing|collapsed|current|selected|disabled|sticky|fixed|js|lazy\w*|is-[\w-]+|has-[\w-]+|no-[\w-]+|swiper[\w-]*|flickity[\w-]*|slick[\w-]*|litespeed-loaded|entered|woocommerce-js|stlh[\w-]*|st-[\w-]+|noUi[\w-]*|bk-spa[\w-]*|readmore\w*|exit-zoom)$/i';
 
@@ -172,7 +178,7 @@ function stlh_crit_apply( string $html, string $css, string $icons = '' ): strin
 	$href = $m[1][0];
 	// media=print نمایش را نگه نمی‌دارد؛ با رسیدنِ فایل all می‌شود. قاعده‌ها همان و به همان ترتیب‌اند، پس ظاهر عوض نمی‌شود.
 	$new = '<style id="stlh-crit">' . $in . '</style>'
-		. '<link data-optimized="2" rel="stylesheet" href="' . $href . '" media="print" onload="this.onload=null;this.media=\'all\'">'
+		. '<link data-optimized="2" rel="stylesheet" href="' . $href . '" media="print" onload="' . STLH_CRIT_SWAP . '">'
 		. '<noscript><link rel="stylesheet" href="' . $href . '"></noscript>' . $icons;
 	return substr_replace( $html, $new, $m[0][1], strlen( $m[0][0] ) );
 }
