@@ -158,7 +158,7 @@ function stlh_warm_run( array $urls, float $budget = 20, ?callable $save = null 
 		@set_time_limit( 120 );
 	}
 	ignore_user_abort( true );
-	$budget = PHP_SAPI === 'cli' ? max( $budget, 45 ) : $budget; // خطِ فرمان سقفِ زمان ندارد؛ زیرِ قفلِ ۶۰ ثانیه‌ایِ cron
+	$budget = PHP_SAPI === 'cli' ? max( $budget, 150 ) : $budget; // خطِ فرمان سقفِ زمان ندارد و cronِ سرور هر ۵ دقیقه است؛ یکی‌یکی، نه هم‌زمان
 	$t0   = microtime( true );
 	$rows = [];
 	$urls = array_values( $urls );

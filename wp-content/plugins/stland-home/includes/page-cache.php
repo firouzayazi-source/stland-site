@@ -128,9 +128,26 @@ function stlh_pc_files_for( string $url ): array {
  * مشتری باز می‌کرد تا رسیدنِ گرم‌کن سرد بود.
  */
 function stlh_pc_purge_listings(): int {
+	/*
+	 * مقاله‌ها قیمت و موجودی ندارند (جز نشانی‌های `stlh_live_urls`) و می‌مانند. ۲ دی ۱۴۰۵: Novo هر چند دقیقه کالا
+	 * می‌فرستد و هر بار همه‌ی مقاله‌ها — ورودیِ گوگل — هم سرد می‌شدند (۱۱۰ صفحه‌ی آماده ← ۴۷).
+	 */
+	static $keep = null;
+	if ( null === $keep ) {
+		$keep = [];
+		$live = array_map( 'untrailingslashit', array_map( 'strval', (array) apply_filters( 'stlh_live_urls', [] ) ) );
+		foreach ( get_posts( [ 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 200, 'fields' => 'ids' ] ) as $id ) {
+			$link = (string) get_permalink( $id );
+			if ( ! in_array( untrailingslashit( $link ), $live, true ) ) {
+				$keep += array_fill_keys( stlh_pc_files_for( $link ), 1 );
+			}
+		}
+	}
 	$n = 0;
 	foreach ( (array) glob( stlh_pc_dir() . 'l-*.html' ) as $f ) {
-		$n += (int) @unlink( (string) $f );
+		if ( ! isset( $keep[ $f ] ) ) {
+			$n += (int) @unlink( (string) $f );
+		}
 	}
 	if ( function_exists( 'stlh_warm_queue' ) && did_action( 'init' ) ) {
 		stlh_warm_queue( stlh_warm_listing_urls() );
