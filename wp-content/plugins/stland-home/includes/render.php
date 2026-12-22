@@ -21,6 +21,40 @@ function stlh_banner_slides(): array {
 	return array_values( array_filter( $slides, static fn( $s ) => is_array( $s ) && ( ! empty( $s['d'] ) || ! empty( $s['m'] ) ) ) );
 }
 
+/**
+ * نسخه‌های WebPِ یک عکسِ بنر (`uploads/stlh-webp/`)، یک بار ساخته می‌شوند؛ خالی یعنی نشد و همان عکسِ اصلی می‌آید.
+ * ۲ دی ۱۴۰۵: بنرِ گوشی PNGِ ۲٫۲ مگابایتی بود — سنگین‌تر از کلِ بقیه‌ی صفحه. عکسِ بارگذاری‌شده دست نمی‌خورد.
+ */
+function stlh_webp_set( int $id, array $widths ): string {
+	$file = $id ? get_attached_file( $id ) : '';
+	$up   = wp_upload_dir( null, false );
+	if ( ! $file || ! is_file( $file ) || ! wp_image_editor_supports( [ 'mime_type' => 'image/webp' ] ) ) {
+		return '';
+	}
+	$out  = [];
+	$full = (int) ( wp_getimagesize( $file )[0] ?? 0 );
+	foreach ( $widths as $w ) {
+		$w = $full ? min( $w, $full ) : $w;
+		$n = 'stlh-webp/' . $id . '-' . $w . '-' . filemtime( $file ) . '.webp';
+		if ( ! is_file( $up['basedir'] . '/' . $n ) ) {
+			wp_mkdir_p( $up['basedir'] . '/stlh-webp' );
+			$ed = wp_get_image_editor( $file );
+			if ( is_wp_error( $ed ) ) {
+				return '';
+			}
+			if ( $w < $full ) {
+				$ed->resize( $w, null );
+			}
+			$ed->set_quality( 82 );
+			if ( is_wp_error( $ed->save( $up['basedir'] . '/' . $n, 'image/webp' ) ) ) {
+				return '';
+			}
+		}
+		$out[ $w ] = $up['baseurl'] . '/' . $n . ' ' . $w . 'w';
+	}
+	return implode( ', ', $out );
+}
+
 /** یک بنر: <picture> با نسخه‌ی گوشی و srcset */
 function stlh_banner_picture( array $s, bool $first ): string {
 	$d_id = (int) ( $s['d'] ?? 0 );
@@ -34,12 +68,16 @@ function stlh_banner_picture( array $s, bool $first ): string {
 	$set    = static fn( int $id, string $fallback ): string => wp_get_attachment_image_srcset( $id, 'full' ) ?: $fallback;
 	$source = '';
 	if ( $d_id && $m_id && ( $ms = wp_get_attachment_image_src( $m_id, 'full' ) ) ) {
-		$source = sprintf( '<source media="(max-width: 767px)" srcset="%s" sizes="100vw" width="%d" height="%d">', esc_attr( $set( $m_id, $ms[0] ) ), $ms[1], $ms[2] );
+		$source = sprintf( '<source media="(max-width: 767px)" srcset="%s" sizes="100vw" width="%d" height="%d">', esc_attr( stlh_webp_set( $m_id, [ 480, 768, 1080 ] ) ?: $set( $m_id, $ms[0] ) ), $ms[1], $ms[2] );
 	}
 	$alt = (string) ( $s['alt'] ?? '' ) ?: (string) stlh_opt( 'banner_alt' );
+	$webp = stlh_webp_set( $main, [ 768, 1280, 1920 ] );
+	if ( '' !== $webp ) {
+		$source .= sprintf( '<source type="image/webp" srcset="%s" sizes="100vw" width="%d" height="%d">', esc_attr( $webp ), $src[1], $src[2] );
+	}
 	$pic = sprintf(
 		'<picture>%s<img src="%s" srcset="%s" sizes="100vw" width="%d" height="%d" alt="%s" %s decoding="async"></picture>',
-		$source, esc_url( $src[0] ), esc_attr( $set( $main, $src[0] ) ), $src[1], $src[2], esc_attr( $alt ), $first ? 'fetchpriority="high"' : 'loading="lazy"'
+		$source, esc_url( $src[0] ), esc_attr( $set( $main, $src[0] ) ), $src[1], $src[2], esc_attr( $alt ), $first ? 'fetchpriority="high" data-no-lazy="1"' : 'loading="lazy"'
 	);
 	return ! empty( $s['link'] ) ? '<a href="' . esc_url( (string) $s['link'] ) . '">' . $pic . '</a>' : $pic;
 }

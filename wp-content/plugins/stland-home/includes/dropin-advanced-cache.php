@@ -14,6 +14,18 @@
 
 defined( 'ABSPATH' ) || exit;
 
+// همان includes/ua-device.php — پیش از ساختنِ کلیدِ کش
+( static function (): void {
+	$ua = (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' );
+	if ( preg_match( '/mobile|android|iphone|ipad|ipod/i', $ua ) ) {
+		if ( ! preg_match( '/iPhone|iPad|iPod|Android/', $ua ) ) {
+			$_SERVER['HTTP_USER_AGENT'] = $ua . ' (iPhone) Mobile';
+		}
+	} elseif ( preg_match( '/webos|tizen|symbian|smarttv|smart-tv/i', $ua ) ) {
+		$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
+	}
+} )();
+
 ( static function (): void {
 	$dir = WP_CONTENT_DIR . '/cache/stlh-page/';
 	if ( ! is_file( $dir . '.on' ) || 'cli' === PHP_SAPI ) {
