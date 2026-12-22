@@ -45,7 +45,7 @@ function stlh_wait_box( WC_Product $p ): string {
 		. '<div style="color:#334155;font-size:13px;margin:2px 0 10px">' . esc_html( stlh_label( 'wait_text' ) ) . '</div>' . $err
 		. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
 		. '<input type="hidden" name="action" value="stlh_wait"><input type="hidden" name="pid" value="' . (int) $p->get_id() . '">'
-		. '<input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">'
+		. '<input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;right:0;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);opacity:0">'
 		. '<input type="tel" name="phone" required inputmode="tel" dir="ltr" placeholder="' . esc_attr( stlh_label( 'wait_phone' ) ) . '" style="' . $in . '">'
 		. '<input type="text" name="name" placeholder="' . esc_attr( stlh_label( 'wait_name' ) ) . '" style="' . $in . '">'
 		. '<button type="submit" style="grid-column:1/-1;height:44px;border:0;border-radius:12px;background:#1d4ed8;color:#fff;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer">' . esc_html( stlh_label( 'wait_btn' ) ) . '</button>'

@@ -269,10 +269,15 @@ function stlh_app_list_sections(): array {
 	return $out;
 }
 
+/** برچسبِ بلندی که از Novo وسطِ جمله بریده آمده («…تغییر می‌کند؛ برای ق») تا پایانِ جمله‌ی اولش کوتاه می‌شود */
+function stlh_app_list_chip( string $c ): string {
+	return mb_strlen( $c ) >= 40 && preg_match( '/^(.{8,}?)[؛.،]/u', $c, $m ) ? trim( $m[1] ) : $c;
+}
+
 function stlh_app_list_card( WC_Product $p, array $chips ): string {
 	$chip_html = '';
 	foreach ( $chips as $c ) {
-		$chip_html .= '<span class="stlh-al-chip">' . esc_html( stlh_fa( $c ) ) . '</span>';
+		$chip_html .= '<span class="stlh-al-chip">' . esc_html( stlh_fa( stlh_app_list_chip( (string) $c ) ) ) . '</span>';
 	}
 	return sprintf(
 		'<a class="stlh-al-card" href="%s"><span class="stlh-al-img">%s</span><span class="stlh-al-body"><span class="stlh-al-name">%s</span>%s</span><span class="stlh-al-price">%s</span></a>',
@@ -288,7 +293,7 @@ function stlh_app_list_card( WC_Product $p, array $chips ): string {
 function stlh_app_list_inline_card( array $c, array $chips ): string {
 	$chip_html = '';
 	foreach ( $chips as $ch ) {
-		$chip_html .= '<span class="stlh-al-chip">' . esc_html( stlh_fa( $ch ) ) . '</span>';
+		$chip_html .= '<span class="stlh-al-chip">' . esc_html( stlh_fa( stlh_app_list_chip( (string) $ch ) ) ) . '</span>';
 	}
 	$img = $c['image']
 		? '<img src="' . esc_url( $c['image'] ) . '" alt="' . esc_attr( $c['name'] ) . '" loading="lazy" decoding="async">'
@@ -300,7 +305,8 @@ function stlh_app_list_inline_card( array $c, array $chips ): string {
 		esc_html( $c['name'] ),
 		$chip_html ? '<span class="stlh-al-chips">' . $chip_html . '</span>' : '',
 		esc_html( stlh_fa( number_format( (int) $c['price'], 0, '.', '٬' ) ) . ' تومان' ),
-		$c['tag'] ? '<span class="stlh-al-tag">' . esc_html( $c['tag'] ) . '</span>' : ''
+		// «امانی» به مشتری گفته نمی‌شود (صاحب فروشگاه: «به هیچ عنوان این نباید باشه، فقط استعلام»)
+		$c['tag'] ? '<span class="stlh-al-tag">' . esc_html( str_contains( $c['tag'], 'امانی' ) ? stlh_label( 'inquiry_badge' ) : $c['tag'] ) . '</span>' : ''
 	);
 }
 
