@@ -23,7 +23,7 @@ const STLH_CAT_INTRO = [
 	'آیفون'              => [ 'cat_intro_iphone', [ 'which-iphone-to-buy', 'economical-iphone', 'used-iphone-battery-stats', 'iphone-buying-guide', 'original-iphone', 'trade-in-qom', 44849 ] ],
 	// نامکِ «آیفون نو» در درختِ تازه `iphone` است؛ با نامکِ قدیمی معرفی و مقاله‌ها بی‌صدا غیب شده بود
 	'iphone'             => [ 'cat_intro_new', [ 'which-iphone-to-buy', 'iphone-18-pro', 'iphone-17-vs-16', 'iphone-sealed-active', 'iphone-glass-lens-protector', 'original-iphone', 44849 ] ],
-	'iphone-second-hand' => [ 'cat_intro_used', [ 'used-iphone-qom', 'used-iphone-battery-stats', 'icloud-lock-check', 'used-iphone-12', 'iphone-13-worth-it', 'used-iphone-test', 'iphone-battery-health', 'iphone-sealed-active', 'trade-in-qom', 44849 ] ],
+	'iphone-second-hand' => [ 'cat_intro_used', [ 'iphone-stock-meaning', 'used-iphone-qom', 'used-iphone-battery-stats', 'icloud-lock-check', 'used-iphone-12', 'iphone-13-worth-it', 'used-iphone-test', 'iphone-battery-health', 'iphone-sealed-active', 'trade-in-qom', 44849 ] ],
 ];
 
 function stlh_cat_intro_def(): ?array {
