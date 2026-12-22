@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 
 /** H1 برای برگه‌ها و فروشگاه، فقط اگر خودِ صفحه H1 ندارد */
 $stlh_h1 = static function ( $content ) {
-	if ( ! function_exists( 'stlh_seo_boost_on' ) || ! stlh_seo_boost_on() || is_admin() || ! is_page() || is_front_page() || (int) get_the_ID() !== (int) get_queried_object_id() ) {
+	if ( ! function_exists( 'stlh_seo_boost_on' ) || ! stlh_seo_boost_on() || is_admin() || ! is_page() || is_front_page() || (int) get_the_ID() !== (int) get_queried_object_id() || ! did_action( 'wp_head' ) || doing_action( 'wp_head' ) ) {
 		return $content;
 	}
 	if ( false !== stripos( (string) $content, '<h1' ) ) {
