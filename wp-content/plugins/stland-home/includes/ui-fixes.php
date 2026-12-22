@@ -36,3 +36,22 @@ add_action( 'wp_head', static function (): void {
 		echo '<style id="stlh-adminbar">' . stlh_adminbar_fix_css() . "</style>\n"; // phpcs:ignore -- CSSِ ثابت
 	}
 } );
+
+/*
+ * گوشی (۲ دی ۱۴۰۵): ۱) فهرستِ «نوشته‌های تازه»ی کنارِ مقاله صفحه را ۱۳۴۳ پیکسل پهن می‌کرد؛ ۲) کادرِ دیدگاه‌ها ۳ پیکسل
+ * بیرون می‌زد؛ ۳) عکسِ محصول با راه افتادنِ اسلایدر می‌پرید (CLS ۰٫۲) چون عکس‌های بعدی کنارش چیده شده بودند.
+ */
+add_action( 'wp_head', static function (): void {
+	echo '<style id="stlh-fit">@media(max-width:991px){.bk-blog-aside,.bk-blog-widgets,.bk-blog-widgets>*{min-width:0!important;max-width:100%}.scale-reviews-compact{box-sizing:border-box;max-width:100%}}'
+		. '.swiper-responsive-product-slider:not(.swiper-initialized) .swiper-slide:not(:first-child){display:none}</style>';
+}, 99 );
+
+/* عکسِ بالای مقاله بزرگ‌ترین چیزِ صفحه است: بارگذاریِ تنبل نداشته باشد */
+add_filter( 'wp_get_attachment_image_attributes', static function ( $attr, $att ) {
+	static $done = false;
+	if ( ! $done && is_singular( 'post' ) && in_the_loop() && $att instanceof WP_Post && (int) $att->ID === (int) get_post_thumbnail_id( get_queried_object_id() ) ) {
+		$done = true;
+		$attr = array_merge( (array) $attr, [ 'data-no-lazy' => '1', 'loading' => 'eager', 'fetchpriority' => 'high' ] );
+	}
+	return $attr;
+}, 20, 2 );
