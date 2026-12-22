@@ -23,8 +23,7 @@ $stlh_h1 = static function ( $content ) {
 	$done = true;
 	return '<h1 class="stlh-h1-hidden" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">' . esc_html( stlh_seo_page_title() ?: get_the_title() ) . '</h1>' . $content;
 };
-add_filter( 'the_content', $stlh_h1, 5 );
-add_filter( 'elementor/frontend/the_content', $stlh_h1, 5 ); // «درباره ما» با صفحه‌ساز است و the_content جواب نمی‌داد
+add_filter( 'the_content', $stlh_h1, 20 ); // بعد از صفحه‌ساز (۹)؛ زودتر، «درباره ما» خروجی را دور می‌ریخت
 
 add_action( 'woocommerce_before_shop_loop', static function (): void {
 	if ( function_exists( 'stlh_seo_boost_on' ) && stlh_seo_boost_on() && is_shop() && ! is_search() ) {
