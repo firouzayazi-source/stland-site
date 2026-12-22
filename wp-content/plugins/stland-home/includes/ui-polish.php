@@ -37,7 +37,7 @@ add_action( 'wp_head', static function (): void {
 		. '.st-trust-wrapper{padding:14px 12px 4px!important;content-visibility:visible!important}.st-trust-list{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;max-width:1200px;margin:0 auto!important}'
 		. '.st-trust-item{flex-direction:row!important;align-items:center!important;gap:10px!important}'
 		. '@media(max-width:767px){.st-trust-item{flex-direction:column!important;justify-content:flex-start!important;text-align:center!important;gap:6px!important;padding:10px 4px!important;border:0!important;background:none!important;box-shadow:none!important}.st-trust-text{align-items:center!important}.st-trust-text strong{font-size:11.5px!important;line-height:1.6!important}.st-trust-text span{display:none!important}.st-trust-icon{margin:0 auto!important;width:38px!important;height:38px!important}}'
-		. '.bk-blog-av{background:#0b1220 url(' . esc_url( STLH_URL . 'assets/img/login-logo.png' ) . ') center/62% no-repeat!important;color:transparent!important;font-size:0!important}';
+		. '.bk-blog-av{background:#0b1220 url(' . esc_url( STLH_URL . 'assets/img/author.webp?v=' . STLH_VER ) . ') center/cover no-repeat!important;color:transparent!important;font-size:0!important}';
 	if ( stlh_is_catalog() ) {
 		$css .= stlh_catalog_polish_css();
 	}
@@ -139,6 +139,7 @@ add_filter( 'wpseo_schema_article', static function ( $d ) {
 			'@type'    => 'Person',
 			'name'     => stlh_label( 'post_author' ),
 			'url'      => home_url( '/about/' ),
+			'image'    => STLH_URL . 'assets/img/author.webp',
 			'worksFor' => [ '@id' => home_url( '/#organization' ) ],
 		];
 	}
