@@ -42,7 +42,7 @@ add_action( 'wp_head', static function (): void {
  * بیرون می‌زد؛ ۳) عکسِ محصول با راه افتادنِ اسلایدر می‌پرید (CLS ۰٫۲) چون عکس‌های بعدی کنارش چیده شده بودند.
  */
 add_action( 'wp_head', static function (): void {
-	echo '<style id="stlh-fit">@media(max-width:991px){.bk-blog-aside,.bk-blog-widgets,.bk-blog-widgets>*{min-width:0!important;max-width:100%}.scale-reviews-compact{box-sizing:border-box;max-width:100%}}'
+	echo '<style id="stlh-fit">@media(max-width:991px){.bk-blog-aside,.bk-blog-widgets,.bk-blog-widgets>*{min-width:0!important;max-width:100%!important}.scale-reviews-compact{box-sizing:border-box;max-width:100%}}'
 		. '.swiper-responsive-product-slider:not(.swiper-initialized) .swiper-slide:not(:first-child){display:none}</style>';
 }, 99 );
 
