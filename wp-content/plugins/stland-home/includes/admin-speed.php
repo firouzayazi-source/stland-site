@@ -262,35 +262,57 @@ add_action( 'admin_init', static function (): void {
 	}
 }, 0 );
 
-/* ۳. فایل‌هایی که قالب و افزونه‌ها در همه‌ی صفحه‌های پیشخوان می‌ریزند ولی فقط در یکی دو صفحه لازم‌اند */
+/*
+ * ۳. فایل‌هایی که در همه‌ی صفحه‌های پیشخوان می‌آیند ولی فقط در یکی دو صفحه لازم‌اند. از `/perf` ← `admin_times` (۲ دی ۱۴۰۵):
+ *    فهرستِ سفارش‌ها ۲۶۶ فایل بار می‌کرد؛ «جعبه‌ی فرمانِ» خودِ وردپرس (Ctrl+K) به‌تنهایی کلِ ویرایشگرِ بلوکی، ~۳ مگابایت کد.
+ */
 add_action( 'admin_enqueue_scripts', static function (): void {
 	global $pagenow;
-	$page = sanitize_key( (string) ( $_GET['page'] ?? '' ) );
-	$ours = (bool) preg_match( '/^(stland|stlh)-/', $page );
+	if ( ! in_array( $pagenow, [ 'post.php', 'post-new.php', 'site-editor.php', 'widgets.php' ], true ) || in_array( stlh_admin_type(), [ 'product', 'shop_order' ], true ) ) {
+		remove_action( 'admin_enqueue_scripts', 'wp_enqueue_command_palette_assets' );
+	}
+}, 0 );
+
+/** نوعِ نوشته‌ی صفحه‌ی فعلیِ پیشخوان («» = ندارد) */
+function stlh_admin_type(): string {
+	return (string) ( get_current_screen()->post_type ?? '' );
+}
+
+add_action( 'admin_enqueue_scripts', static function (): void {
+	global $pagenow;
+	$page   = sanitize_key( (string) ( $_GET['page'] ?? '' ) );
+	$type   = stlh_admin_type();
+	$editor = in_array( $pagenow, [ 'post.php', 'post-new.php' ], true );
+	$light  = (bool) preg_match( '/^(stland|stlh|wc)-/', $page ) // صفحه‌های خودمان و ووکامرس
+		|| ( '' === $page && ! $editor && in_array( $pagenow, [ 'index.php', 'edit.php', 'edit-tags.php', 'upload.php', 'edit-comments.php', 'users.php', 'user-edit.php', 'profile.php', 'plugins.php', 'update-core.php', 'update.php', 'nav-menus.php', 'options-general.php', 'options-reading.php', 'options-permalink.php', 'tools.php' ], true ) );
+	$drop   = [];
 	// «تازه‌های باکالا»: پنجره و فهرستش فقط در تنظیماتِ خودِ قالب
 	if ( ! str_starts_with( $page, 'bakala' ) && ! isset( $_GET['bakala_wn'] ) ) {
-		wp_dequeue_script( 'bakala-wn-popup' );
-		wp_dequeue_style( 'bakala-wn-popup' );
+		$drop[] = 'bakala-wn-popup';
 	}
 	// select2ِ قالب فقط برای «محصولاتِ مرتبط» در ویرایشِ محصول
-	$plain = in_array( $pagenow, [ 'index.php', 'edit.php', 'upload.php', 'edit-comments.php', 'users.php', 'plugins.php', 'nav-menus.php', 'update-core.php' ], true );
-	if ( $ours || 'wc-orders' === $page || ( '' === $page && $plain ) ) {
-		foreach ( [ 'bakala-admin-select2', 'bakala-select2' ] as $h ) {
-			wp_dequeue_script( $h );
-			wp_dequeue_style( $h );
-		}
+	if ( $light || 'shop_order' === $type ) {
+		$drop[] = 'bakala-admin-select2';
+		$drop[] = 'bakala-select2';
 	}
-	// صفحه‌های خودمان، سفارش‌ها و داشبورد به صفحه‌ساز و افزونه‌ی سئو کاری ندارند
-	if ( $ours || 'wc-orders' === $page || 'index.php' === $pagenow ) {
-		foreach ( [ wp_scripts(), wp_styles() ] as $deps ) {
-			foreach ( $deps->queue as $h ) {
-				if ( preg_match( '/^(elementor|e-|yoast-seo|wp-seo)/', $h ) && ! str_contains( $h, 'admin-bar' ) && ! str_contains( $h, 'adminbar' ) ) {
-					$deps->dequeue( $h );
-				}
+	// صفحه‌ساز: قالب‌های خودش و نوع‌هایی که با آن ساخته می‌شوند می‌مانند
+	$el    = ! str_contains( $type, 'elementor' ) && ! str_starts_with( $type, 'e-' ) && ( $light || ( $editor && ! in_array( $type, (array) get_option( 'elementor_cpt_support', [ 'page', 'post' ] ), true ) ) );
+	$yoast = $light || 'shop_order' === $type;
+	foreach ( [ wp_scripts(), wp_styles() ] as $deps ) {
+		foreach ( $deps->queue as $h ) {
+			$bar = str_contains( $h, 'admin-bar' ) || str_contains( $h, 'adminbar' );
+			if ( in_array( $h, $drop, true ) || ( ! $bar && ( ( $el && preg_match( '/^(elementor|e-)/', $h ) ) || ( $yoast && preg_match( '/^(yoast-seo|wp-seo)/', $h ) ) ) ) ) {
+				$deps->dequeue( $h );
 			}
 		}
 	}
 }, PHP_INT_MAX );
+
+/* خبرخوانِ «ووکامرس پارسی» در داشبورد: هر بار ۳ ثانیه منتظرِ سایتِ خودش می‌ماند */
+add_action( 'wp_dashboard_setup', static fn() => remove_meta_box( 'woocommerce_persian_feed', 'dashboard', 'normal' ), PHP_INT_MAX );
+add_filter( 'pre_http_request', static function ( $pre, array $args, string $url ) {
+	return false === $pre && is_admin() && preg_match( '#^https?://(www\.)?woocommerce\.ir/feed#', $url ) ? new WP_Error( 'stlh_skipped', 'dashboard feed skipped' ) : $pre;
+}, 10, 3 );
 
 add_action( 'admin_bar_menu', static function ( $bar ): void {
 	if ( is_admin() && ! str_starts_with( (string) ( $_GET['page'] ?? '' ), 'bakala' ) ) {

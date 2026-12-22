@@ -61,7 +61,9 @@ function stlh_hub_page(): void {
 	}
 	$links[] = [ 'صفحه‌ی اصلیِ سایت', home_url( '/' ) ];
 	$wc    = function_exists( 'wc_orders_count' );
-	$link  = static fn( string $st ): string => admin_url( 'admin.php?page=wc-orders&status=' . $st );
+	// بی «جدولِ جدای سفارش‌ها» نشانیِ wc-orders فقط یک تغییرِ مسیرِ اضافه بود (~۱٫۷ ثانیه)
+	$hpos  = 'yes' === get_option( 'woocommerce_custom_orders_table_enabled' );
+	$link  = static fn( string $st ): string => admin_url( $hpos ? 'admin.php?page=wc-orders&status=' . $st : 'edit.php?post_type=shop_order&post_status=' . $st );
 	$kpis  = [];
 	if ( $wc ) {
 		$bank = (int) wc_orders_count( 'bank-sent' );

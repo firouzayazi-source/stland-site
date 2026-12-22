@@ -138,6 +138,8 @@ function stlh_perf_report(): array {
 		'jump_log'        => get_option( 'stlh_jump_log', [] ),
 		'elementor'       => stlh_perf_elementor(),
 		'admin_times'     => stlh_perf_admin_times(),
+		'admin_rum'       => array_values( (array) get_option( 'stlh_admin_rum', [] ) ),
+		'concat'          => [ 'const' => defined( 'CONCATENATE_SCRIPTS' ) ? (bool) CONCATENATE_SCRIPTS : null, 'debug' => defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ],
 		'usage'           => stlh_perf_usage(),
 		'htaccess'        => ! empty( $_GET['htaccess'] ) ? stlh_perf_htaccess() : null,
 		'inflight'        => function_exists( 'stlh_inflight_report' ) ? stlh_inflight_report() : null,
@@ -208,6 +210,7 @@ add_action( 'http_api_debug', static function ( $response, $context, $class, $ar
 		return;
 	}
 	$ms  = (int) round( ( microtime( true ) - $t0 ) * 1000 );
+	$GLOBALS['stlh_http_sum'][ $host ] = ( $GLOBALS['stlh_http_sum'][ $host ] ?? 0 ) + $ms;
 	$err = is_wp_error( $response ) ? $response->get_error_message() : '';
 	if ( $ms < 700 && '' === $err ) {
 		return;
@@ -225,6 +228,54 @@ add_action( 'http_api_debug', static function ( $response, $context, $class, $ar
 	] );
 	update_option( 'stlh_slow_http', array_slice( $list, 0, 40 ), false );
 }, 10, 5 );
+
+/* ─── ریزِ زمانِ پیشخوان (تا علتِ کندی پیدا شود؛ بعد از این تاریخ خودش خاموش) ─── */
+const STLH_ADMIN_PROF_UNTIL = '2027-01-20';
+
+add_action( 'plugins_loaded', static function (): void {
+	if ( ! is_admin() || wp_doing_ajax() || gmdate( 'Y-m-d' ) > STLH_ADMIN_PROF_UNTIL || ! empty( $GLOBALS['stlh_prof'] ) ) {
+		return;
+	}
+	$GLOBALS['stlh_prof'] = [ 'owner' => [], 'cb' => [], 'wrapped' => 0, 'flush_by' => '' ];
+	$start = (float) ( $_SERVER['REQUEST_TIME_FLOAT'] ?? microtime( true ) );
+	foreach ( [ 'plugins_loaded', 'after_setup_theme', 'init', 'wp_loaded', 'admin_menu', 'admin_init', 'current_screen', 'admin_enqueue_scripts', 'admin_head', 'admin_bar_menu', 'in_admin_header', 'admin_notices', 'all_admin_notices', 'wp_dashboard_setup', 'admin_footer', 'admin_print_footer_scripts' ] as $h ) {
+		if ( 'plugins_loaded' !== $h ) {
+			add_action( $h, static fn() => stlh_prof_wrap( $h ), PHP_INT_MIN );
+		}
+		add_action( $h, static function () use ( $h, $start ): void {
+			$GLOBALS['stlh_ap'][ $h ] ??= (int) round( ( microtime( true ) - $start ) * 1000 );
+		}, PHP_INT_MAX );
+	}
+}, 0 );
+
+/** کال‌بک‌های بالای ۲۰ میلی‌ثانیه‌ی همین صفحه */
+function stlh_perf_slow_callbacks(): array {
+	$cb = array_map( static fn( $v ) => (int) round( $v ), (array) ( $GLOBALS['stlh_prof']['cb'] ?? [] ) );
+	arsort( $cb );
+	return array_slice( array_filter( $cb, static fn( $v ) => $v >= 20 ), 0, 12, true );
+}
+
+/* زمان از نگاهِ مرورگرِ مدیر: جوابِ سرور، آماده شدن، تعداد و حجمِ فایل */
+add_action( 'admin_print_footer_scripts', static function (): void {
+	if ( gmdate( 'Y-m-d' ) > STLH_ADMIN_PROF_UNTIL || ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	echo '<script>addEventListener("load",function(){setTimeout(function(){try{var n=performance.getEntriesByType("navigation")[0],r=performance.getEntriesByType("resource"),d=new FormData();d.append("action","stlh_rum");d.append("_n",' . wp_json_encode( wp_create_nonce( 'stlh_rum' ) ) . ');'
+		. 'd.append("d",JSON.stringify({p:location.pathname.split("/").pop()+location.search.slice(0,60),ttfb:n.responseStart|0,html:n.responseEnd|0,dcl:n.domContentLoadedEventEnd|0,load:n.loadEventEnd|0,n:r.length,net:r.filter(function(x){return x.transferSize>300}).length,kb:r.reduce(function(a,x){return a+(x.decodedBodySize||0)},0)/1024|0,slow:r.slice().sort(function(a,b){return b.duration-a.duration}).slice(0,4).map(function(x){return x.name.split("?")[0].split("/").slice(-3).join("/")+" "+(x.duration|0)}),w:innerWidth}));navigator.sendBeacon(' . wp_json_encode( admin_url( 'admin-ajax.php' ) ) . ',d)}catch(e){}},300)});</script>';
+}, PHP_INT_MAX );
+add_action( 'wp_ajax_stlh_rum', static function (): void {
+	if ( ! current_user_can( 'manage_options' ) || ! wp_verify_nonce( (string) ( $_POST['_n'] ?? '' ), 'stlh_rum' ) ) {
+		wp_die( '', 403 );
+	}
+	$d = json_decode( substr( (string) wp_unslash( $_POST['d'] ?? '' ), 0, 1500 ), true ); // phpcs:ignore
+	if ( is_array( $d ) ) {
+		$row  = map_deep( array_slice( $d, 0, 12 ), 'sanitize_text_field' );
+		$list = array_filter( (array) get_option( 'stlh_admin_rum', [] ), 'is_array' );
+		array_unshift( $list, [ 'at' => gmdate( 'c' ) ] + $row );
+		update_option( 'stlh_admin_rum', array_slice( $list, 0, 40 ), false );
+	}
+	wp_die( '', 204 );
+} );
 
 add_action( 'shutdown', static function (): void {
 	global $wpdb, $pagenow;
@@ -252,6 +303,9 @@ add_action( 'shutdown', static function (): void {
 		'css'     => count( wp_styles()->done ),
 		'oc'      => (bool) get_option( 'litespeed.conf.object-admin' ),
 		'files'   => stlh_perf_asset_owners(),
+		'http'    => $GLOBALS['stlh_http_sum'] ?? null,
+		'phase'   => $GLOBALS['stlh_ap'] ?? null,
+		'slow'    => stlh_perf_slow_callbacks(),
 	] );
 	update_option( 'stlh_admin_times', array_slice( $list, 0, 50 ), false ); // گزینه نه ترنزینت: هر پاک‌سازیِ کش ترنزینت‌ها را هم می‌برد و هیچ‌وقت عددی نمی‌ماند
 }, PHP_INT_MAX );
