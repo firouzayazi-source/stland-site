@@ -37,13 +37,39 @@ function stlh_mm_icon_rules(): array {
 	$blog = untrailingslashit( stlh_menu_blog_url() );
 	return array_merge( [
 		[ 'a.bk-mm-link[href="' . $home . '/"]', 'home', '#1f6fd6' ],
-		[ 'button.bk-mm-link[data-bk-mm-open="m44319"]', 'phone', '#0f766e' ],
-		[ 'button.bk-mm-link[data-bk-mm-open="m44320"]', 'earbuds', '#7c3aed' ],
 		[ 'a.bk-mm-link[href*="/list/"]', 'pricetag', '#e08a00' ],
 		[ 'a.bk-mm-link[href^="' . $blog . '"]', 'news', '#d63384' ],
 		[ 'a.bk-mm-link[href*="/about/"]', 'info', '#475569' ],
 		[ 'a.bk-mm-link[href*="/contact/"]', 'call', '#0e9f6e' ],
-	], stlh_mm_top_cat_rules() );
+	], stlh_mm_top_cat_rules(), array_map( static fn( array $g ) => [ 'button.bk-mm-link[data-bk-mm-open="m' . $g[0] . '"]', $g[1], $g[2] ], stlh_mm_groups() ) );
+}
+
+/**
+ * گروه‌های سطحِ اول که زیرمنو دارند: [شناسه‌ی مورد، کلیدِ آیکن، رنگ، نشانیِ اولین زیرمنو] — از خودِ منو، تا گروهِ تازه هم آیکن بگیرد
+ * (۲ دی ۱۴۰۵، صاحب فروشگاه: «آیکون‌ها به‌هم‌ریخته و بعضی اصلاً نیست، یک‌دست کن»؛ «ابزارها و جوایز» بی آیکن مانده بود).
+ */
+function stlh_mm_groups(): array {
+	$menu = stlh_menu_main_id();
+	$tops = [];
+	$kids = [];
+	foreach ( $menu ? (array) wp_get_nav_menu_items( $menu ) : [] as $it ) {
+		if ( ! is_object( $it ) ) {
+			continue;
+		}
+		if ( (int) $it->menu_item_parent ) {
+			$kids[ (int) $it->menu_item_parent ] ??= (string) $it->url;
+		} else {
+			$tops[ (int) $it->ID ] = $it;
+		}
+	}
+	$out = [];
+	foreach ( array_intersect_key( $tops, $kids ) as $id => $it ) {
+		$name = (string) $it->title;
+		$key  = defined( 'STLH_LM_TOOLS' ) && STLH_LM_TOOLS === $id ? 'gift' : ( str_contains( $name, 'آیفون' ) ? 'phone' : ( str_contains( $name, 'لوازم' ) ? 'headphones' : stlh_cat_icon_key( '', $name ) ) );
+		$col  = [ 'gift' => '#ea580c', 'phone' => '#0f766e' ][ $key ] ?? stlh_cat_palette( $key )[0];
+		$out[] = [ $id, $key, $col, $kids[ $id ] ];
+	}
+	return $out;
 }
 
 /**
@@ -86,6 +112,12 @@ function stlh_mm_icon_paths( string $key ): string {
 		'info'     => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.01"/>',
 		'call'     => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
 		'grid'     => '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+		'gift'     => '<rect x="3.5" y="8" width="17" height="4.5" rx="1.2"/><path d="M5 12.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7.5M12 8v13M12 8S10.8 3.2 8 3.2a2.4 2.4 0 0 0 0 4.8zM12 8s1.2-4.8 4-4.8A2.4 2.4 0 0 1 16 8z"/>',
+		// ابزارهای آیفون و گردونه، هم‌شکلِ کارت‌هایشان (`stlh_ipt_icon`)
+		'price'    => '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3.5 13.5V3.5h10l7.1 7.1a2 2 0 0 1 0 2.8z"/><circle cx="8.5" cy="8.5" r="1.6"/>',
+		'health'   => '<path d="M19 14c1.5-1.5 3-3.3 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/><path d="M3.2 12h4.3l2-3 3 6 2-3h6.3"/>',
+		'compare'  => '<rect x="3" y="3" width="7.5" height="18" rx="2.2"/><rect x="13.5" y="3" width="7.5" height="18" rx="2.2"/><path d="M6 6.5h1.5M16.5 6.5H18"/>',
+		'wheel'    => '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>',
 	][ $key ] ?? ( function_exists( 'stlh_cat_icons' ) ? ( stlh_cat_icons()[ $key ] ?? '' ) : '' );
 	return $p;
 }
@@ -135,6 +167,9 @@ function stlh_mm_sub_rules(): array {
 			$out[] = [ $link, $all ? 'grid' : $key, stlh_cat_palette( $key )[0], $all ];
 		}
 	}
+	foreach ( function_exists( 'stlh_ipt_links' ) ? stlh_ipt_links() : [] as $tool => $l ) {
+		$out[] = [ (string) $l[2], $tool, [ 'price' => '#059669', 'health' => '#dc2626', 'compare' => '#1d4ed8', 'wheel' => '#ea580c' ][ $tool ] ?? '#475569', false ];
+	}
 	return $out;
 }
 
@@ -164,14 +199,14 @@ function stlh_mm_icons_css(): string {
 		. $m . ' .bk-mm-ico i::before{color:#fff}'
 		. $m . ' .bk-mm-panel:not(#bk-mm-root) .bk-mm-link::before{content:"";flex:none;width:38px;height:38px;border-radius:12px;background:var(--g1,#94a3b8);'
 		. '}'
-		. $m . ' .bk-mm-panel:not(#bk-mm-root) .bk-mm-link::after{content:"";position:absolute;right:18.5px;top:50%;transform:translateY(-50%);width:21px;height:21px;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}'
+		. $m . ' .bk-mm-panel:not(#bk-mm-root) .bk-mm-link::after{content:"";position:absolute;right:18.5px;top:50%;transform:translateY(-50%);width:21px;height:21px;background:#fff;-webkit-mask:var(--ic,' . stlh_mm_mask( 'tag' ) . ') center/contain no-repeat;mask:var(--ic,' . stlh_mm_mask( 'tag' ) . ') center/contain no-repeat}'
 		. $m . ' .bk-mm-panel:not(#bk-mm-root) .bk-mm-link{position:relative;min-height:56px}'
 		. $m . ' .bk-mm-panel:not(#bk-mm-root) .bk-mm-list>li+li::before{right:60px}';
 	foreach ( stlh_mm_icon_rules() as [ $sel, $key, $c1 ] ) {
 		$ico  = $m . ' ' . $sel . ' .bk-mm-ico';
 		$css .= $ico . '{--g1:' . $c1 . ';font-size:0!important;line-height:0!important;position:relative}'
 			. $ico . '>*{display:none!important}'
-			. $ico . '::after{content:"";width:21px;height:21px;background:#fff;-webkit-mask:' . stlh_mm_mask( $key ) . ' center/contain no-repeat;mask:' . stlh_mm_mask( $key ) . ' center/contain no-repeat}';
+			. $ico . '::after{content:"";position:absolute;inset:0;margin:auto;width:21px;height:21px;background:#fff;-webkit-mask:' . stlh_mm_mask( $key ) . ' center/contain no-repeat;mask:' . stlh_mm_mask( $key ) . ' center/contain no-repeat}';
 	}
 	// ۳) زیرمنوها: آیکن و رنگِ دسته؛ «مشاهده‌ی همه» دکمه‌ی پرِ رنگی
 	foreach ( stlh_mm_sub_rules() as [ $url, $key, $c1, $all ] ) {
@@ -210,8 +245,9 @@ function stlh_dm_css(): string {
 		. $drop . '>ul>li>:not(.title2){display:none!important}'
 		. $drop . ' .title2{width:100%!important;height:auto!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important}'
 		. $drop . ' .title2 a{position:relative;display:flex!important;align-items:center;gap:12px;width:100%!important;min-height:52px;padding:7px 8px!important;color:' . $p['ink'] . '!important;background:transparent!important;font-size:14px!important;font-weight:700!important;line-height:1.5!important;border-radius:14px;white-space:nowrap}'
-		. $drop . ' .title2 a::before{content:""!important;flex:none;width:36px;height:36px;border-radius:11px;background:var(--g1,#94a3b8)!important;margin:0!important;font-size:0!important}'
-		. $drop . ' .title2 a::after{content:"";position:absolute;right:15.5px;top:50%;transform:translateY(-50%);width:20px;height:20px;background:#fff;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}';
+		// قالب برای آیکنِ فونتیِ خودش `position:relative;top:7px` می‌دهد؛ کاشیِ ما ۷ پیکسل پایین‌تر از آیکن و نوشته می‌افتاد
+		. $drop . ' .title2 a::before{content:""!important;position:static!important;inset:auto!important;transform:none!important;flex:none;width:36px;height:36px;border-radius:11px;background:var(--g1,#94a3b8)!important;margin:0!important;font-size:0!important}'
+		. $drop . ' .title2 a::after{content:""!important;position:absolute!important;right:16px!important;left:auto!important;top:calc(50% - 10px)!important;margin:0!important;transform:none!important;width:20px;height:20px;background:#fff;-webkit-mask:var(--ic,' . stlh_mm_mask( 'tag' ) . ') center/contain no-repeat;mask:var(--ic,' . stlh_mm_mask( 'tag' ) . ') center/contain no-repeat}';
 	foreach ( stlh_mm_sub_rules() as [ $url, $key, $c1, $all ] ) {
 		$a    = $drop . ' .title2 a[href="' . esc_attr( $url ) . '"]';
 		$css .= $a . '{--g1:' . $c1 . ';--ic:' . stlh_mm_mask( $key ) . '}';
@@ -219,11 +255,26 @@ function stlh_dm_css(): string {
 			$css .= $a . '{background:' . $c1 . '!important;color:#fff!important;margin-bottom:6px}' . $a . '::before{background:rgb(255 255 255 / .2)!important}';
 		}
 	}
-	// آیکنِ «لیست» و «مجله» در نوارِ منو، کنارِ آیکن‌های قالب
-	$blog = untrailingslashit( stlh_menu_blog_url() );
-	foreach ( [ 'a[href*="/list/"]' => 'pricetag', 'a[href^="' . $blog . '"]' => 'news' ] as $sel => $key ) {
-		$css .= $nav . '>.title>' . $sel . '::before{content:"";display:inline-block;width:17px;height:17px;margin-inline-end:6px;vertical-align:-3px;background:currentColor;'
-			. '-webkit-mask:' . stlh_mm_mask( $key ) . ' center/contain no-repeat;mask:' . stlh_mm_mask( $key ) . ' center/contain no-repeat}';
+	// نوارِ منو: همه از یک مجموعه‌ی خطی و هم‌اندازه (آیکن‌های فونتیِ قالب بعضی توپر و بعضی خطی بودند و دو مورد اصلاً نداشت)
+	$home = untrailingslashit( home_url() );
+	$bar  = [
+		'>.title>a[href="' . $home . '/"]' => 'home',
+		'>.title>a[href*="/list/"]'        => 'pricetag',
+		'>.title>a[href^="' . untrailingslashit( stlh_menu_blog_url() ) . '"]' => 'news',
+		'>.title>a[href*="/about/"]'       => 'info',
+		'>.title>a[href*="/contact/"]'     => 'call',
+	];
+	foreach ( stlh_mm_top_cat_rules() as [ $sel, $key ] ) {
+		$bar[ '>.title>' . str_replace( 'a.bk-mm-link', 'a', $sel ) ] = $key;
+	}
+	foreach ( stlh_mm_groups() as [ , $key, , $kid ] ) {
+		$bar[ ':has(>.bakala-tab-menu-items a[href="' . esc_attr( $kid ) . '"])>.title>a' ] = $key;
+	}
+	$css .= $nav . '>.title:has(>a)>i.menu-item-icon{display:none!important}'
+		. $nav . '>.title>a::before{content:"";display:inline-block;width:18px;height:18px;margin-inline-end:6px;vertical-align:-4px;background:currentColor;'
+		. '-webkit-mask:var(--ic,' . stlh_mm_mask( 'tag' ) . ') center/contain no-repeat;mask:var(--ic,' . stlh_mm_mask( 'tag' ) . ') center/contain no-repeat}';
+	foreach ( $bar as $sel => $key ) {
+		$css .= $nav . $sel . '{--ic:' . stlh_mm_mask( $key ) . '}';
 	}
 	return $css;
 }
