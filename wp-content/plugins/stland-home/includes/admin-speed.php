@@ -266,12 +266,18 @@ add_action( 'admin_init', static function (): void {
  * ۳. فایل‌هایی که در همه‌ی صفحه‌های پیشخوان می‌آیند ولی فقط در یکی دو صفحه لازم‌اند. از `/perf` ← `admin_times` (۲ دی ۱۴۰۵):
  *    فهرستِ سفارش‌ها ۲۶۶ فایل بار می‌کرد؛ «جعبه‌ی فرمانِ» خودِ وردپرس (Ctrl+K) به‌تنهایی کلِ ویرایشگرِ بلوکی، ~۳ مگابایت کد.
  */
-add_action( 'admin_enqueue_scripts', static function (): void {
+// روی `current_screen` نه خودِ `admin_enqueue_scripts`: ثبتِ زمان (`perf.php`) کال‌بک‌های آن هوک را در اولین لحظه‌اش می‌پیچد و دیگر پیدا نمی‌شوند
+add_action( 'current_screen', static function (): void {
 	global $pagenow;
-	if ( ! in_array( $pagenow, [ 'post.php', 'post-new.php', 'site-editor.php', 'widgets.php' ], true ) || in_array( stlh_admin_type(), [ 'product', 'shop_order' ], true ) ) {
-		remove_action( 'admin_enqueue_scripts', 'wp_enqueue_command_palette_assets' );
-		// نسخه‌ی خودِ ووکامرس از همان جعبه، که وابستگی‌هایش (داده و اجزای ویرایشگر) را دوباره می‌آورد
-		stlh_drop_hook( 'admin_enqueue_scripts', '/WC_Admin_Assets::enqueue_command_palette_assets$/' );
+	if ( in_array( $pagenow, [ 'site-editor.php', 'widgets.php', 'customize.php' ], true ) || ( in_array( $pagenow, [ 'post.php', 'post-new.php' ], true ) && ! in_array( stlh_admin_type(), [ 'product', 'shop_order' ], true ) ) ) {
+		return;
+	}
+	remove_action( 'admin_enqueue_scripts', 'wp_enqueue_command_palette_assets' );
+	// نسخه‌ی خودِ ووکامرس از همان جعبه، که وابستگی‌هایش (داده و اجزای ویرایشگر) را دوباره می‌آورد
+	stlh_drop_hook( 'admin_enqueue_scripts', '/WC_Admin_Assets::enqueue_command_palette_assets$/' );
+	// `wc-entities` (۲ کیلوبایت) در همه‌ی صفحه‌ها می‌آید و پشتِ سرش `wp-core-data` ⇒ کلِ ویرایشگرِ بلوکی
+	if ( ! in_array( sanitize_key( (string) ( $_GET['page'] ?? '' ) ), [ 'wc-admin', 'wc-settings' ], true ) ) {
+		stlh_drop_hook( 'admin_enqueue_scripts', '/AssetsController::enqueue_wc_entities$/' );
 	}
 }, 0 );
 
@@ -332,7 +338,10 @@ add_action( 'admin_enqueue_scripts', static function (): void {
  */
 const STLH_AD_NOTICES = '/^(PW\\\\PWSMS\\\\Notice|Persian_Woocommerce_Notice|Elementor\\\\Core\\\\Admin\\\\Admin_Notices)::/';
 
-add_action( 'admin_init', static function (): void {
+add_action( 'wp_loaded', static function (): void {
+	if ( ! is_admin() ) {
+		return;
+	}
 	stlh_drop_hook( 'admin_init', '/^(PW\\\\PWSMS\\\\Notice|Persian_Woocommerce_Notice)::schedule_update_notice_cron$/' );
 	if ( wp_next_scheduled( 'hourly_update_notice' ) ) {
 		wp_clear_scheduled_hook( 'hourly_update_notice' );
@@ -382,3 +391,85 @@ add_action( 'admin_footer', static function (): void {
 		] ],
 	], JSON_UNESCAPED_SLASHES ) . '</script>';
 } );
+
+/*
+ * ─── ۲ دی ۱۴۰۵: پیشخوان منتظرِ سایت‌های دیگر نمی‌ماند ───
+ * `/perf` ← `admin_times`: داشبورد ۴٫۰ ثانیه، ۳٫۳ ثانیه‌اش جوابِ هشت سایتِ بیرونی (بررسیِ مجوز و موجودیِ توکنِ باکالا، جایگاه، ووکامرس،
+ * نسخه‌ی مرورگر/PHP، گیت‌هاب) که افزونه‌ها هر چند ساعت یک بار وسطِ باز شدنِ صفحه می‌پرسند. حالا آخرین جوابِ درستِ **همان** پرسش بی‌درنگ
+ * داده می‌شود و پرسشِ تازه بعد از رسیدنِ صفحه به مدیر می‌رود (`fastcgi_finish_request`)، پس بارِ بعد جوابِ تازه هست.
+ * فقط باز کردنِ صفحه (GET)، فقط همین میزبان‌ها؛ صفحه‌ی به‌روزرسانی‌ها و تنظیماتِ خودِ آن افزونه‌ها، ذخیره، ajax، cron و درگاه‌های پرداخت هرگز.
+ */
+const STLH_HT_HOSTS = [ 'api.github.com', 'packages.translationspress.com', 'designcore.shop', 'api.designcore.shop', 'api.wordpress.org', 'api-iran.hoomanmns.com', 'public-api.wordpress.com', 'my.elementor.com', 'my.yoast.com' ];
+
+/** کلیدِ ذخیره‌ی یک پرسش، یا '' وقتی این پرسش مشمول نیست */
+function stlh_ht_key( string $url, array $args ): string {
+	$p = wp_parse_url( $url );
+	if ( ! empty( $args['stream'] ) || ! in_array( strtolower( (string) ( $p['host'] ?? '' ) ), (array) apply_filters( 'stlh_ht_hosts', STLH_HT_HOSTS ), true ) || str_contains( (string) ( $p['path'] ?? '' ), 'update-check' ) ) {
+		return '';
+	}
+	return 'stlh_ht_' . md5( strtoupper( (string) ( $args['method'] ?? 'GET' ) ) . '|' . $url . '|' . maybe_serialize( $args['body'] ?? '' ) );
+}
+
+/** یک بازدیدِ ساده‌ی صفحه‌ی پیشخوان؟ */
+function stlh_ht_page(): bool {
+	global $pagenow;
+	return is_admin() && ! wp_doing_ajax() && ! wp_doing_cron() && empty( $GLOBALS['stlh_ht_now'] ) && 'GET' === ( $_SERVER['REQUEST_METHOD'] ?? '' )
+		&& ! isset( $_GET['_wpnonce'] ) && ! in_array( $pagenow, [ 'update-core.php', 'update.php', 'plugins.php', 'plugin-install.php', 'admin-post.php' ], true )
+		&& ! preg_match( '/^(bakala|mns|litespeed|elementor|wpseo|stland-updater)/', sanitize_key( (string) ( $_GET['page'] ?? '' ) ) );
+}
+
+add_filter( 'pre_http_request', static function ( $pre, array $args, string $url ) {
+	if ( false !== $pre || ! stlh_ht_page() ) {
+		return $pre;
+	}
+	$key = stlh_ht_key( $url, $args );
+	$rec = $key ? get_option( $key ) : null;
+	if ( ! is_array( $rec ) || empty( $rec['r'] ) || time() - (int) $rec['t'] > 14 * DAY_IN_SECONDS ) {
+		return $pre;
+	}
+	if ( time() - (int) $rec['t'] > 10 * MINUTE_IN_SECONDS ) {
+		if ( empty( $GLOBALS['stlh_ht_todo'] ) ) {
+			add_action( 'shutdown', 'stlh_ht_refresh', PHP_INT_MAX ); // این‌جا ثبت می‌شود تا بعد از ثبتِ زمانِ صفحه اجرا شود
+		}
+		$GLOBALS['stlh_ht_todo'][ $key ] = [ $url, $args ];
+	}
+	$rec['r']['headers'] = new \WpOrg\Requests\Utility\CaseInsensitiveDictionary( (array) $rec['r']['headers'] ); // همان نوعی که وردپرس می‌دهد
+	return $rec['r'];
+}, 50, 3 );
+
+add_filter( 'http_response', static function ( $res, array $args, string $url ) {
+	if ( ! is_array( $res ) || ! ( is_admin() || wp_doing_cron() ) || (int) wp_remote_retrieve_response_code( $res ) !== 200 || strlen( (string) $res['body'] ) > 200000 ) {
+		return $res;
+	}
+	$key = stlh_ht_key( $url, $args );
+	if ( $key ) {
+		$h = $res['headers'] ?? [];
+		update_option( $key, [ 't' => time(), 'r' => [ 'headers' => is_object( $h ) && method_exists( $h, 'getAll' ) ? $h->getAll() : (array) $h, 'body' => (string) $res['body'], 'response' => $res['response'], 'cookies' => [], 'filename' => null ] ], false );
+		// پرسش‌هایی که هر بار متنشان عوض می‌شود جمع نشوند: فقط ۳۰ جوابِ آخر
+		$idx = array_values( array_diff( (array) get_option( 'stlh_ht_index', [] ), [ $key ] ) );
+		array_unshift( $idx, $key );
+		foreach ( array_splice( $idx, 30 ) as $old ) {
+			delete_option( (string) $old );
+		}
+		update_option( 'stlh_ht_index', $idx, false );
+	}
+	return $res;
+}, 10, 3 );
+
+/** بعد از رسیدنِ صفحه به مدیر، پرسش‌های کهنه دوباره پرسیده می‌شوند */
+function stlh_ht_refresh(): void {
+	$todo = (array) ( $GLOBALS['stlh_ht_todo'] ?? [] );
+	if ( ! function_exists( 'fastcgi_finish_request' ) ) {
+		array_map( 'delete_option', array_keys( $todo ) ); // نمی‌شود پشتِ صحنه پرسید ⇒ بارِ بعد مثلِ قبل مستقیم
+		return;
+	}
+	if ( PHP_SESSION_ACTIVE === session_status() ) {
+		session_write_close();
+	}
+	fastcgi_finish_request();
+	$GLOBALS['stlh_ht_now'] = true;
+	foreach ( array_slice( $todo, 0, 12, true ) as [ $url, $args ] ) {
+		$args['timeout'] = min( 8, (float) ( $args['timeout'] ?? 5 ) );
+		wp_remote_request( $url, $args );
+	}
+}
