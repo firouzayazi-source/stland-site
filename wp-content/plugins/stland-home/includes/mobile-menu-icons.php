@@ -39,6 +39,7 @@ function stlh_mm_icon_rules(): array {
 		[ 'a.bk-mm-link[href="' . $home . '/"]', 'home', '#1f6fd6' ],
 		[ 'a.bk-mm-link[href*="/list/"]', 'pricetag', '#e08a00' ],
 		[ 'a.bk-mm-link[href^="' . $blog . '"]', 'news', '#d63384' ],
+		[ 'a.bk-mm-link[href="' . $home . '/software/"]', 'apps', '#2563eb' ],
 		[ 'a.bk-mm-link[href*="/about/"]', 'info', '#475569' ],
 		[ 'a.bk-mm-link[href*="/contact/"]', 'call', '#0e9f6e' ],
 	], stlh_mm_top_cat_rules(), array_map( static fn( array $g ) => [ 'button.bk-mm-link[data-bk-mm-open="m' . $g[0] . '"]', $g[1], $g[2] ], stlh_mm_groups() ) );
@@ -112,6 +113,7 @@ function stlh_mm_icon_paths( string $key ): string {
 		'info'     => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.01"/>',
 		'call'     => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
 		'grid'     => '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+		'apps'     => '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 3.2v7.6M13.2 7h7.6"/>',
 		'gift'     => '<rect x="3.5" y="8" width="17" height="4.5" rx="1.2"/><path d="M5 12.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7.5M12 8v13M12 8S10.8 3.2 8 3.2a2.4 2.4 0 0 0 0 4.8zM12 8s1.2-4.8 4-4.8A2.4 2.4 0 0 1 16 8z"/>',
 		// ابزارهای آیفون و گردونه، هم‌شکلِ کارت‌هایشان (`stlh_ipt_icon`)
 		'price'    => '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3.5 13.5V3.5h10l7.1 7.1a2 2 0 0 1 0 2.8z"/><circle cx="8.5" cy="8.5" r="1.6"/>',
@@ -262,6 +264,7 @@ function stlh_dm_css(): string {
 		'>.title>a[href="' . $home . '/"]' => 'home',
 		'>.title>a[href*="/list/"]'        => 'pricetag',
 		'>.title>a[href^="' . untrailingslashit( stlh_menu_blog_url() ) . '"]' => 'news',
+		'>.title>a[href="' . $home . '/software/"]' => 'apps',
 		'>.title>a[href*="/about/"]'       => 'info',
 		'>.title>a[href*="/contact/"]'     => 'call',
 	];

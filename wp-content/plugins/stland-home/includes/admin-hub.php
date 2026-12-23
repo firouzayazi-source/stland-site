@@ -49,6 +49,7 @@ function stlh_hub_page(): void {
 		[ 'dashicons-bell', 'منتظرانِ گوشی', 'درخواست‌های «خبرم کن» که هنوز پیامک نگرفته‌اند.', admin_url( 'edit.php?post_type=' . STLH_WAIT_PT ), $c['wait'], 'manage_woocommerce' ],
 		[ 'dashicons-shield', 'شناسنامه‌های سلامت', 'گزارش‌های تستِ «سلامت آیفون» با کدِ SL.', admin_url( 'edit.php?post_type=' . STLH_IPT_HR_PT ), $c['health'], 'manage_woocommerce' ],
 		[ 'dashicons-clock', 'تایمرِ تخفیف', 'تاریخِ پایانِ حراجِ هر محصول.', admin_url( 'admin.php?page=stlh-sale-timer' ), null, 'manage_woocommerce' ],
+		[ 'dashicons-download', 'نرم‌افزارها', 'صفحه‌های /software/: معرفی، دانلودِ رایگان و پولی، راه‌اندازی و نسخه‌ها.', admin_url( 'admin.php?page=stland-software' ), null, 'manage_options' ],
 	];
 	$links = [];
 	foreach ( [ 'price' => 'کارشناسی قیمت', 'health' => 'سلامت آیفون', 'compare' => 'مقایسه دو آیفون' ] as $k => $t ) {

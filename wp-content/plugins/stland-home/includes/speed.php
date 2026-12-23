@@ -79,7 +79,7 @@ function stlh_diet_context(): ?string {
 	if ( function_exists( 'is_product' ) && is_product() ) {
 		return 'product';
 	}
-	if ( is_singular( 'post' ) ) {
+	if ( is_singular( 'post' ) || ( function_exists( 'stlh_soft_page' ) && stlh_soft_page() ) ) {
 		return 'post';
 	}
 	if ( ( function_exists( 'is_shop' ) && is_shop() ) || ( function_exists( 'is_product_taxonomy' ) && is_product_taxonomy() ) || ( is_search() && 'product' === ( $_GET['post_type'] ?? '' ) ) ) {

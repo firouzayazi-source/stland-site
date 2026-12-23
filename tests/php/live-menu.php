@@ -119,5 +119,10 @@ $eq( array_slice( $shape3, 13, 4 ), [ 'ابزارها و جوایز', '  کار�
 $eq( count( array_unique( array_map( static fn( $i ) => $i->menu_order, stlh_live_menu_apply( $menu, $tree2, $tools ) ) ) ), count( $shape3 ), 'ترتیبِ یکتا با ابزارها' );
 $eq( $shape2, array_map( static fn( $i ) => ( (int) $i->menu_item_parent ? '  ' : '' ) . $i->title, stlh_live_menu_apply( $menu, $tree2, [] ) ), 'بی ابزار، همان منو' );
 
+// «نرم‌افزارها» (۲ دی ۱۴۰۵): فقط وقتی نشانی دارد (بخش و منو هر دو روشن)، یک پیوندِ تنها بعد از ابزارها
+$shape4 = array_map( static fn( $i ) => ( (int) $i->menu_item_parent ? '  ' : '' ) . $i->title, stlh_live_menu_apply( $menu, $tree2, $tools, 'https://x/software/' ) );
+$eq( array_slice( $shape4, 13, 5 ), [ 'ابزارها و جوایز', '  کارشناسی قیمت آیفون', '  مقایسه دو آیفون', 'نرم‌افزارها', 'لیست آک و کارکرده' ], 'موردِ نرم‌افزارها' );
+$eq( $shape3, array_map( static fn( $i ) => ( (int) $i->menu_item_parent ? '  ' : '' ) . $i->title, stlh_live_menu_apply( $menu, $tree2, $tools, '' ) ), 'بی نشانی، همان منو' );
+
 echo $fail ? "live-menu FAIL:\n  " . implode( "\n  ", $fail ) . "\n" : "live-menu ok\n";
 exit( $fail ? 1 : 0 );

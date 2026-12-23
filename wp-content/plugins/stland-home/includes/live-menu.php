@@ -28,6 +28,7 @@ const STLH_LM_TERM = 900000000;
 const STLH_LM_GROUP = 910000000;
 const STLH_LM_ALL = 920000000;
 const STLH_LM_TOOLS = 930000000;
+const STLH_LM_SOFT  = 940000000;
 
 function stlh_live_menu_on(): bool {
 	return '1' === (string) stlh_opt( 'menu_live' );
@@ -135,7 +136,7 @@ function stlh_live_item( object $tpl, int $id, int $parent, string $title, strin
  * فهرستِ کاملِ مواردِ یک منو (به ترتیبِ `menu_order`) → همان، با زیرمنوهای دسته از درختِ زنده.
  * خالص روی ورودی‌اش — آزمونِ `tests/visual/live-menu.php` مستقیم صدایش می‌زند.
  */
-function stlh_live_menu_apply( array $items, array $tree, array $tools = [] ): array {
+function stlh_live_menu_apply( array $items, array $tree, array $tools = [], string $soft = '' ): array {
 	$items = array_values( array_filter( $items, 'is_object' ) );
 	$terms = (array) ( $tree['terms'] ?? [] );
 	$tkids = (array) ( $tree['kids'] ?? [] );
@@ -280,6 +281,9 @@ function stlh_live_menu_apply( array $items, array $tree, array $tools = [] ): a
 		}
 		$new_tops[] = [ stlh_live_item( $tpl, STLH_LM_TOOLS, 0, stlh_label( 'menu_tools' ), '#' ), $subs ];
 	}
+	if ( '' !== $soft ) {
+		$new_tops[] = [ stlh_live_item( $tpl, STLH_LM_SOFT, 0, stlh_label( 'menu_soft' ), $soft ), [] ];
+	}
 	$after = $groups ? end( $groups ) : 0;
 
 	// چیدنِ دوباره: هر سرِ منو، زیرمنوی ثابتش (با زنده‌ها به جای دسته‌های ثابت) و گروه‌های تازه بعد از آخرین گروهِ دسته
@@ -363,7 +367,7 @@ add_filter( 'wp_get_nav_menu_items', static function ( $items, $menu, $args ) {
 		$busy = true;
 		try {
 			$all          = (array) wp_get_nav_menu_items( $mid );
-			$full[ $mid ] = stlh_live_menu_apply( $all, stlh_live_cat_tree(), function_exists( 'stlh_ipt_menu_tools' ) ? stlh_ipt_menu_tools() : [] );
+			$full[ $mid ] = stlh_live_menu_apply( $all, stlh_live_cat_tree(), function_exists( 'stlh_ipt_menu_tools' ) ? stlh_ipt_menu_tools() : [], function_exists( 'stlh_soft_menu_url' ) ? stlh_soft_menu_url() : '' );
 		} finally {
 			$busy = false;
 		}

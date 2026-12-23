@@ -142,6 +142,13 @@ function stlh_pc_purge_listings(): int {
 				$keep += array_fill_keys( stlh_pc_files_for( $link ), 1 );
 			}
 		}
+		// صفحه‌های «نرم‌افزارها» هم قیمت و موجودیِ کالا ندارند
+		if ( function_exists( 'stlh_soft_all' ) && '1' === stlh_soft_opt( 'live' ) ) {
+			$keep += array_fill_keys( stlh_pc_files_for( home_url( '/software/' ) ), 1 );
+			foreach ( stlh_soft_all() as $p ) {
+				$keep += array_fill_keys( stlh_pc_files_for( home_url( '/software/' . $p->post_name . '/' ) ), 1 );
+			}
+		}
 	}
 	$n = 0;
 	foreach ( (array) glob( stlh_pc_dir() . 'l-*.html' ) as $f ) {
@@ -209,8 +216,8 @@ add_action( 'save_post', static function ( $id, $post ): void {
 	if ( wp_is_post_revision( $id ) || wp_is_post_autosave( $id ) || 'auto-draft' === $post->post_status ) {
 		return;
 	}
-	if ( in_array( $post->post_type, [ 'product', 'product_variation' ], true ) ) {
-		return; // محصول: فقط خودش و فهرست‌ها (stlh_pc_purge_product)
+	if ( in_array( $post->post_type, [ 'product', 'product_variation', 'stlh_soft' ], true ) ) {
+		return; // محصول: فقط خودش و فهرست‌ها (stlh_pc_purge_product)؛ نرم‌افزارها: `stlh_soft_purge`
 	}
 	if ( is_post_type_viewable( $post->post_type ) || 'wp_template' === $post->post_type || 'elementor_library' === $post->post_type ) {
 		stlh_pc_purge();

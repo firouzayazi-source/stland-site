@@ -1,0 +1,48 @@
+/* «استوک لند ← نرم‌افزارها» — روی admin.css سوار است */
+.stlh-sf{max-width:860px}
+.stlh-sf-c{display:grid;gap:14px;padding:12px 20px 20px;justify-items:start}
+.stlh-sf-c>*{max-width:100%}
+.stlh-sf-note{margin:0 0 16px;padding:12px 18px;border-radius:14px;background:#ecfdf5;color:#065f46;font-size:13.5px;line-height:1.9}
+.stlh-sf-note.is-warn{background:#fff7ed;color:#9a3412}
+.stlh-sf-f{display:flex;flex-direction:column;gap:6px;width:100%;font-size:13.5px}
+.stlh-sf-f[hidden]{display:none!important}
+.stlh-sf-l{font-weight:600}
+.stlh-app .stlh-sf-f :is(input[type=text],input[type=url],select,textarea){width:100%;max-width:none}
+.stlh-sf-f.is-check{flex-direction:row;align-items:center;gap:4px;cursor:pointer;font-weight:600}
+.stlh-app textarea[name=body]{min-height:150px}
+.stlh-sf-img,.stlh-sf-file{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.stlh-sf-pv img{display:block;width:64px;height:64px;object-fit:cover;border-radius:14px;border:1px solid var(--bd)}
+.stlh-sf-file label{position:relative;overflow:hidden}
+.stlh-app .stlh-sf-file input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+.stlh-sf-file bdi{font-size:13px;overflow-wrap:anywhere}.stlh-sf-file bdi:empty{display:none}
+.stlh-sf-file progress{width:160px;height:8px;accent-color:var(--c)}
+.stlh-sf-msg{color:var(--mu);font-size:12.5px}.stlh-sf-msg.is-err{color:#b91c1c}
+.stlh-sf-shots{display:flex;flex-wrap:wrap;gap:10px}.stlh-sf-shots:empty{display:none}
+.stlh-sf-shot{position:relative;cursor:grab;touch-action:none}.stlh-sf-shot img{display:block;width:84px;height:84px;object-fit:cover;border-radius:14px;border:1px solid var(--bd)}
+.stlh-sf-shot button{position:absolute;top:-8px;left:-8px;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:#111827;color:#fff;cursor:pointer}
+.stlh-sf-rows{display:grid;gap:8px;width:100%}.stlh-sf-rows:empty{display:none}
+.stlh-sf-row{border:1px solid var(--bd);border-radius:14px;background:#fff}
+.stlh-sf-row>summary{display:flex;align-items:center;gap:8px;min-height:50px;padding:4px 10px;cursor:pointer;list-style:none}
+.stlh-sf-row>summary::-webkit-details-marker{display:none}
+.stlh-sf-row>summary b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.stlh-sf-row[open]>summary{border-bottom:1px solid #f1f2f4}
+.stlh-sf-b{display:grid;gap:12px;padding:14px}
+.stlh-sf-mv{display:flex;gap:4px;flex:none}
+.stlh-sf-mv button{width:34px;height:34px;padding:0;border:1px solid var(--bd);border-radius:9px;background:#fff;color:var(--mu);font-size:11px;cursor:pointer}
+.stlh-sf-mv .is-del{border-color:transparent;background:#fef2f2;color:#b91c1c;font-size:14px}
+.stlh-sf-list{display:grid;gap:10px;width:100%;margin:0;padding:0}
+.stlh-sf-item{margin:0;border:1px solid var(--bd);border-radius:16px;background:#fff}
+.stlh-sf-i{display:flex;align-items:center;gap:8px;padding:8px 12px}
+.stlh-sf-n{flex:1;min-width:0;display:block;padding:6px 0;color:var(--ink);text-decoration:none;line-height:1.7}.stlh-sf-n b{display:block;font-size:14.5px}.stlh-sf-n small{color:var(--mu);font-size:12px}
+.stlh-sf-n:hover b{color:var(--c)}
+.stlh-sf-on{display:flex;align-items:center;gap:2px;min-width:104px;font-size:12.5px;cursor:pointer}
+.stlh-sf-list.is-sub{width:auto;padding:0 28px 8px 10px;gap:6px}.stlh-sf-list.is-sub .stlh-sf-item{background:#fafafa}
+.stlh-sf-add{display:inline-block;padding:4px 28px 12px;color:var(--c);font-size:13px;text-decoration:none}
+.stlh-app .is-save{background:var(--c);border-color:var(--c);color:#fff}
+@media(max-width:782px){
+	.stlh-sf{max-width:none}
+	.stlh-sf-c{padding:10px 14px 16px}
+	.stlh-sf-i{flex-wrap:wrap}.stlh-sf-n{flex-basis:calc(100% - 50px)}.stlh-sf-on{margin-inline-start:auto}
+	.stlh-sf-mv button{width:40px;height:40px}
+	.stlh-sf-list.is-sub{padding-inline:14px 8px}.stlh-sf-add{padding-inline:14px}
+}

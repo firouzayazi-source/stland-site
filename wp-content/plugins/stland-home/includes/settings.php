@@ -558,6 +558,7 @@ function stlh_label_groups(): array {
 		'tools'   => [ 'ابزارهای آیفون و گردونه', '/^(ipt_|tools_|tb_|wheel_|menu_tools|hr_|health_)/' ],
 		'finder'  => [ '«آیفونِ من را پیدا کن»', '/^finder_/' ],
 		'price'   => [ 'رنگ و قیمت روی کارت', '/^(color_|price_)/' ],
+		'soft'    => [ 'نرم‌افزارها', '/^(soft_|menu_soft)/' ],
 		'pay'     => [ 'پرداخت، واریز و سفارش', '/^(pay_|bank_|bacs_|ship_|order_)/' ],
 		'seo'     => [ 'گوگل و سئو', '/^(seo_|login_)/' ],
 		'other'   => [ 'سایر', '/./' ],
