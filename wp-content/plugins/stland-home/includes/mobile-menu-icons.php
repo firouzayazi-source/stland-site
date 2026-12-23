@@ -193,7 +193,8 @@ function stlh_mm_icons_css(): string {
 	// ۱) رنگ‌ها هم‌حالتِ قالب — فقط متغیرهای همین منو
 	$css = $m . '.bk-mm{--mm-bg:' . $p['bg'] . ';--mm-ink:' . $p['ink'] . ';--mm-text:' . $p['text'] . ';--mm-muted:' . $p['muted'] . ';--mm-line:' . $p['line'] . ';--mm-soft:' . $p['soft'] . ';'
 		. '--mm-accent-soft:color-mix(in srgb,var(--mm-accent) 14%,' . $p['mix'] . ');--mm-accent2-soft:color-mix(in srgb,var(--mm-accent2) 16%,' . $p['mix'] . ');--mm-shadow:' . $p['shadow'] . '}'
-		. $m . ' .bk-mm-socials a{color:var(--mm-accent2)}'
+		// آیکنِ شبکه‌ها در حالتِ تیره روی زمینه گم می‌شد (رنگِ دومِ قالب خودش تیره است)
+		. $m . ' .bk-mm-socials a{color:' . $p['ink'] . '!important;background:' . $p['soft'] . '!important;opacity:1!important}' . $m . ' .bk-mm-socials a *{color:inherit!important}'
 		// ۲) کاشیِ سطحِ اول و زیرمنو: یک اندازه، تخت با رنگِ زنده، آیکنِ سفید
 		. $m . ' .bk-mm-link .bk-mm-ico,' . $m . ' .bk-mm-panel:not(#bk-mm-root) .bk-mm-link[data-stlh-ico]::before{background:var(--g1,#1f6fd6)!important;color:#fff!important;box-shadow:none!important}'
 		. $m . ' .bk-mm-ico i::before{color:#fff}'
