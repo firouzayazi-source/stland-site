@@ -282,13 +282,14 @@ add_action( 'current_screen', static function (): void {
 }, 0 );
 
 /** کال‌بک‌هایی از یک هوک را برمی‌دارد که «کلاس::متد»شان با الگو می‌خواند (شیءِ افزونه در دسترسِ ما نیست). تعدادِ برداشته‌شده. */
-function stlh_drop_hook( string $hook, string $re ): int {
+function stlh_drop_hook( string $hook, string $re, array &$dropped = [] ): int {
 	$n = 0;
 	foreach ( isset( $GLOBALS['wp_filter'][ $hook ] ) ? $GLOBALS['wp_filter'][ $hook ]->callbacks : [] as $prio => $list ) {
 		foreach ( $list as $cb ) {
 			$f = $cb['function'];
 			if ( is_array( $f ) && preg_match( $re, ( is_object( $f[0] ) ? get_class( $f[0] ) : $f[0] ) . '::' . $f[1] ) ) {
-				$n += (int) remove_filter( $hook, $f, $prio );
+				$n        += (int) remove_filter( $hook, $f, $prio );
+				$dropped[] = $f;
 			}
 		}
 	}
@@ -407,7 +408,9 @@ function stlh_ht_key( string $url, array $args ): string {
 	if ( ! empty( $args['stream'] ) || ! in_array( strtolower( (string) ( $p['host'] ?? '' ) ), (array) apply_filters( 'stlh_ht_hosts', STLH_HT_HOSTS ), true ) || str_contains( (string) ( $p['path'] ?? '' ), 'update-check' ) ) {
 		return '';
 	}
-	return 'stlh_ht_' . md5( strtoupper( (string) ( $args['method'] ?? 'GET' ) ) . '|' . $url . '|' . maybe_serialize( $args['body'] ?? '' ) );
+	// امضای یک‌بارمصرفِ جت‌پک (زمان و عددِ تصادفی) در نشانی است و هر بار کلید را عوض می‌کرد؛ جوابش مالِ همان کاربر است
+	$sig = str_ends_with( (string) $p['host'], 'wordpress.com' );
+	return 'stlh_ht_' . md5( strtoupper( (string) ( $args['method'] ?? 'GET' ) ) . '|' . ( $sig ? remove_query_arg( [ 'token', 'timestamp', 'nonce', 'signature', 'body-hash' ], $url ) . '|' . get_current_user_id() : $url ) . '|' . maybe_serialize( $args['body'] ?? '' ) );
 }
 
 /** یک بازدیدِ ساده‌ی صفحه‌ی پیشخوان؟ */
@@ -455,6 +458,20 @@ add_filter( 'http_response', static function ( $res, array $args, string $url ) 
 	}
 	return $res;
 }, 10, 3 );
+
+/* المنتور گاهی وسطِ باز شدنِ صفحه خودِ صفحه‌ی اصلیِ سایت را می‌خواند تا «اطلاعاتِ کسب‌وکار» بسازد (~۳ ثانیه)؛ همان کار، بعد از رسیدنِ صفحه */
+add_action( 'wp_loaded', static function (): void {
+	if ( ! is_admin() || wp_doing_ajax() || ! function_exists( 'fastcgi_finish_request' ) ) {
+		return;
+	}
+	$cbs = [];
+	if ( stlh_drop_hook( 'admin_init', '/Webmcp_Browser_Tools::warm_business_info$/', $cbs ) && is_user_logged_in() ) {
+		add_action( 'shutdown', static function () use ( $cbs ): void {
+			fastcgi_finish_request();
+			array_map( 'call_user_func', $cbs );
+		}, PHP_INT_MAX );
+	}
+} );
 
 /** بعد از رسیدنِ صفحه به مدیر، پرسش‌های کهنه دوباره پرسیده می‌شوند */
 function stlh_ht_refresh(): void {
