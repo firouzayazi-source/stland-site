@@ -303,6 +303,7 @@ add_action( 'shutdown', static function (): void {
 		'css'     => count( wp_styles()->done ),
 		'oc'      => (bool) get_option( 'litespeed.conf.object-admin' ),
 		'files'   => stlh_perf_asset_owners(),
+		'queue'   => implode( ' ', array_merge( wp_scripts()->queue, [ '|' ], wp_styles()->queue ) ),
 		'http'    => $GLOBALS['stlh_http_sum'] ?? null,
 		'phase'   => $GLOBALS['stlh_ap'] ?? null,
 		'slow'    => stlh_perf_slow_callbacks(),

@@ -270,8 +270,24 @@ add_action( 'admin_enqueue_scripts', static function (): void {
 	global $pagenow;
 	if ( ! in_array( $pagenow, [ 'post.php', 'post-new.php', 'site-editor.php', 'widgets.php' ], true ) || in_array( stlh_admin_type(), [ 'product', 'shop_order' ], true ) ) {
 		remove_action( 'admin_enqueue_scripts', 'wp_enqueue_command_palette_assets' );
+		// نسخه‌ی خودِ ووکامرس از همان جعبه، که وابستگی‌هایش (داده و اجزای ویرایشگر) را دوباره می‌آورد
+		stlh_drop_hook( 'admin_enqueue_scripts', '/WC_Admin_Assets::enqueue_command_palette_assets$/' );
 	}
 }, 0 );
+
+/** کال‌بک‌هایی از یک هوک را برمی‌دارد که «کلاس::متد»شان با الگو می‌خواند (شیءِ افزونه در دسترسِ ما نیست). تعدادِ برداشته‌شده. */
+function stlh_drop_hook( string $hook, string $re ): int {
+	$n = 0;
+	foreach ( isset( $GLOBALS['wp_filter'][ $hook ] ) ? $GLOBALS['wp_filter'][ $hook ]->callbacks : [] as $prio => $list ) {
+		foreach ( $list as $cb ) {
+			$f = $cb['function'];
+			if ( is_array( $f ) && preg_match( $re, ( is_object( $f[0] ) ? get_class( $f[0] ) : $f[0] ) . '::' . $f[1] ) ) {
+				$n += (int) remove_filter( $hook, $f, $prio );
+			}
+		}
+	}
+	return $n;
+}
 
 /** نوعِ نوشته‌ی صفحه‌ی فعلیِ پیشخوان («» = ندارد) */
 function stlh_admin_type(): string {
@@ -308,8 +324,34 @@ add_action( 'admin_enqueue_scripts', static function (): void {
 	}
 }, PHP_INT_MAX );
 
-/* خبرخوانِ «ووکامرس پارسی» در داشبورد: هر بار ۳ ثانیه منتظرِ سایتِ خودش می‌ماند */
-add_action( 'wp_dashboard_setup', static fn() => remove_meta_box( 'woocommerce_persian_feed', 'dashboard', 'normal' ), PHP_INT_MAX );
+/*
+ * ─── تبلیغِ افزونه‌ها در پیشخوان (صاحب فروشگاه، ۲ دی ۱۴۰۵: «این پیشنهادات از کجا میاد، نمی‌خوام هی بیان») ───
+ * «پینوا»، «گیت‌لند»، «حمل‌ونقل»… را خودِ «پیامک حرفه‌ای» و «ووکامرس فارسی» می‌سازند و هر ساعت فهرستِ تازه‌اش را از سایتِ خودشان
+ * می‌گیرند؛ المنتور هم پیشنهادِ افزونه‌های دیگرش را. بستنِ ضربدر فقط چند ماه خاموششان می‌کرد. فقط همان کلاسِ اعلان برداشته می‌شود؛
+ * هشدارهای واقعیِ وردپرس، ووکامرس و درگاه‌ها می‌مانند.
+ */
+const STLH_AD_NOTICES = '/^(PW\\\\PWSMS\\\\Notice|Persian_Woocommerce_Notice|Elementor\\\\Core\\\\Admin\\\\Admin_Notices)::/';
+
+add_action( 'admin_init', static function (): void {
+	stlh_drop_hook( 'admin_init', '/^(PW\\\\PWSMS\\\\Notice|Persian_Woocommerce_Notice)::schedule_update_notice_cron$/' );
+	if ( wp_next_scheduled( 'hourly_update_notice' ) ) {
+		wp_clear_scheduled_hook( 'hourly_update_notice' );
+	}
+}, 0 );
+add_action( 'in_admin_header', static fn() => stlh_drop_hook( 'admin_notices', STLH_AD_NOTICES ), PHP_INT_MAX );
+
+/* کارت‌های تبلیغ و خبرخوانِ همین افزونه‌ها و ژاکت در داشبورد (خبرخوان هر بار ۳ ثانیه منتظرِ سایتِ خودش می‌ماند) */
+add_action( 'wp_dashboard_setup', static function (): void {
+	foreach ( $GLOBALS['wp_meta_boxes']['dashboard'] ?? [] as $ctx => $prios ) {
+		foreach ( $prios as $boxes ) {
+			foreach ( $boxes as $id => $box ) {
+				if ( is_array( $box ) && ( preg_match( '/zhaket|persian_woocommerce|woocommerce_persian/i', $id ) || preg_match( '/ژاکت|zhaket/iu', wp_strip_all_tags( (string) $box['title'] ) ) ) ) {
+					remove_meta_box( $id, 'dashboard', $ctx );
+				}
+			}
+		}
+	}
+}, PHP_INT_MAX );
 add_filter( 'pre_http_request', static function ( $pre, array $args, string $url ) {
 	return false === $pre && is_admin() && preg_match( '#^https?://(www\.)?woocommerce\.ir/feed#', $url ) ? new WP_Error( 'stlh_skipped', 'dashboard feed skipped' ) : $pre;
 }, 10, 3 );
