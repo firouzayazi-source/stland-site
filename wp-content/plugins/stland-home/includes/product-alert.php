@@ -31,7 +31,7 @@ function stlh_product_alert( $html ) {
 	}
 	$out = preg_replace_callback(
 		'/<div class="bakala-alert-box">\s*<div class="alert-box-wrap">(.*?)<p class="alert-box-text">(.*?)<\/p>\s*<\/div>\s*<\/div>/s',
-		static function ( array $m ) use ( $theme, $text, $id ): string {
+		static function ( array $m ) use ( $theme, $text, $reg, $id ): string {
 			$cur = trim( wp_strip_all_tags( $m[2] ) );
 			if ( '' !== $cur && trim( wp_strip_all_tags( $theme ) ) !== $cur ) {
 				return $m[0]; // متنِ ویژه‌ی همین محصول

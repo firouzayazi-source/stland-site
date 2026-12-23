@@ -115,7 +115,7 @@ function stlh_backup_chunk( WP_REST_Request $req ) {
 		return [ 'ok' => true, 'size' => $have, 'repeat' => true ];
 	}
 	if ( $offset !== $have ) {
-		return stlh_backup_error( "تکه جابه‌جا رسید (انتظار $have، آمد $offset).", 409 );
+		return stlh_backup_error( "تکه جابه‌جا رسید (انتظار {$have}، آمد {$offset}).", 409 );
 	}
 	if ( false === file_put_contents( $part, $body, FILE_APPEND | LOCK_EX ) ) {
 		return stlh_backup_error( 'هاست نگذاشت بنویسم (جا یا دسترسی).', 507 );
