@@ -34,6 +34,7 @@ function stlh_soft_fields(): array {
 		'buttons' => [ 'دکمه‌ها', 'دکمه‌های بالای صفحه، مثل «ثبت‌نام» یا «ورود».', 'دکمه', 'label', [
 			'label' => [ 'نوشته‌ی دکمه', 'text', 'ثبت‌نام رایگان' ],
 			'url'   => [ 'پیوند', 'url', 'https://' ],
+			'show'  => [ 'کی دیده شود', 'select', [ 'always' => 'همیشه', 'price' => 'فقط وقتی قیمت هست (دکمه‌ی پرداخت)', 'noprice' => 'فقط وقتی قیمت نیست (شروع آزمایشی)' ] ],
 			'main'  => [ 'دکمه‌ی اصلی (پررنگ)', 'check', '' ],
 		] ],
 		'feats'   => [ 'امکانات', 'هر امکان یک کارت؛ عنوانِ کوتاه و اگر خواستید یک توضیح.', 'امکان', 't', [
@@ -149,6 +150,8 @@ function stlh_soft_save( int $id, array $in, array &$err = [] ): int {
 	foreach ( [ 'tagline', 'badge', 'price', 'price_n', 'ver' ] as $k ) {
 		$d[ $k ] = sanitize_text_field( (string) ( $in[ $k ] ?? '' ) );
 	}
+	$d['price_src'] = 'remote' === ( $in['price_src'] ?? '' ) ? 'remote' : 'manual';
+	$d['price_url'] = esc_url_raw( trim( (string) ( $in['price_url'] ?? '' ) ), [ 'http', 'https' ] );
 	$d['shots'] = array_values( array_unique( array_filter( array_map( 'absint', explode( ',', (string) ( $in['shots'] ?? '' ) ) ) ) ) );
 	foreach ( array_keys( stlh_soft_fields() ) as $k ) {
 		$d[ $k ] = stlh_soft_clean_rows( $k, (array) ( $in['r'][ $k ] ?? [] ) );
@@ -165,6 +168,13 @@ function stlh_soft_save( int $id, array $in, array &$err = [] ): int {
 	update_post_meta( $id, STLH_SOFT_META, wp_slash( $d ) );
 	update_post_meta( $id, '_stlh_soft_seo_t', wp_slash( sanitize_text_field( (string) ( $in['seo_t'] ?? '' ) ) ) );
 	update_post_meta( $id, '_stlh_soft_seo_d', wp_slash( sanitize_textarea_field( (string) ( $in['seo_d'] ?? '' ) ) ) );
+	if ( 'remote' === $d['price_src'] && '' !== $d['price_url'] ) {
+		if ( ! stlh_soft_price_fetch( $d['price_url'] ) ) {
+			$err[] = 'ذخیره شد، ولی از نشانیِ قیمت جوابی نیامد.';
+		} elseif ( ! stlh_soft_plans( $d['price_url'] ) ) {
+			$err[] = 'ذخیره شد، ولی در جوابِ نشانیِ قیمت، قیمتی نبود؛ صفحه «قیمت به‌زودی» نشان می‌دهد.';
+		}
+	}
 	return $id;
 }
 
@@ -446,8 +456,13 @@ function stlh_soft_admin_edit( int $id, int $parent ): void {
 			. stlh_soft_input( 'icon', [ 'آیکن یا لوگو (مربع)', 'image' ], $p ? (int) get_post_thumbnail_id( $p ) : 0 )
 			. '<div class="stlh-sf-f is-shots"><span class="stlh-sf-l">تصویرهای برنامه</span><input type="hidden" name="shots" value="' . esc_attr( implode( ',', $d['shots'] ) ) . '"><div class="stlh-sf-shots">' . $shots . '</div><button type="button" class="stlh-btn stlh-btn--sm" data-shots>+ تصویر</button></div>'
 			. '</div></section>'
-			. stlh_soft_card_open( 'قیمت و نسخه', 'متنِ آزاد است و فقط نمایش داده می‌شود؛ خالی باشد، نمی‌آید. قیمتِ دانلودِ پولی در «دانلودها» است.' )
-			. stlh_soft_input( 'price', [ 'قیمت', 'text', 'رایگان، یا «ماهی ۱۰۰ هزار تومان»' ], $d['price'] )
+			. stlh_soft_card_open( 'قیمت و نسخه', 'قیمتِ دانلودِ پولی در «دانلودها» است.' )
+			. '<div class="stlh-sf-when">'
+			. stlh_soft_input( 'price_src', [ 'قیمت از کجا', 'seg', [ 'manual' => 'خودم می‌نویسم', 'remote' => 'از حساب‌لند خوانده شود' ] ], $d['price_src'] )
+			. stlh_soft_input( 'price', [ 'قیمت', 'text', 'رایگان، یا «ماهی ۱۰۰ هزار تومان»', 'price_src=manual' ], $d['price'] )
+			. stlh_soft_input( 'price_url', [ 'نشانیِ عمومیِ قیمت در حساب‌لند', 'url', 'https://', 'price_src=remote' ], $d['price_url'] )
+			. ( 'remote' === $d['price_src'] ? '<p class="stlh-sf-msg">' . esc_html( 'الان روی صفحه: ' . stlh_soft_price_text( $d ) ) . '</p>' : '' )
+			. '</div>'
 			. stlh_soft_input( 'price_n', [ 'توضیحِ کنارِ قیمت', 'text' ], $d['price_n'] )
 			. stlh_soft_input( 'ver', [ 'نسخه‌ی فعلی', 'text' ], $d['ver'] )
 			. stlh_soft_input( 'badge', [ 'برچسب', 'text', 'مثلاً: تازه' ], $d['badge'] )

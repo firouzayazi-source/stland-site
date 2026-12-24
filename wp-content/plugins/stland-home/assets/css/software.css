@@ -16,6 +16,7 @@
 .stlh-sw-hero p{color:rgb(255 255 255/.8);font-size:15px;max-width:60ch}
 .stlh-sw-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin-top:8px;font-size:13px;color:rgb(255 255 255/.72)}
 .stlh-sw-meta b{font-size:18px;color:#fff}
+.stlh-sw-meta.is-plans b{flex-basis:100%;font-size:15.5px}
 .stlh-sw-btns{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}
 .stlh-sw-ico{display:block;flex:none;object-fit:cover;border-radius:24%;background:#fff}
 .stlh-sw-ico.is-txt{display:grid;place-items:center;background:var(--sw-a);color:#fff;font-weight:900;font-size:28px;line-height:1}

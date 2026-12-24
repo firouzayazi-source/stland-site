@@ -6,6 +6,7 @@
 .stlh-sf-note.is-warn{background:#fff7ed;color:#9a3412}
 .stlh-sf-f{display:flex;flex-direction:column;gap:6px;width:100%;font-size:13.5px}
 .stlh-sf-f[hidden]{display:none!important}
+.stlh-sf-when{display:grid;gap:14px;width:100%}
 .stlh-sf-l{font-weight:600}
 .stlh-app .stlh-sf-f :is(input[type=text],input[type=url],select,textarea){width:100%;max-width:none}
 .stlh-sf-f.is-check{flex-direction:row;align-items:center;gap:4px;cursor:pointer;font-weight:600}

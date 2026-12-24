@@ -14,10 +14,19 @@ function absint( $n ) { return abs( (int) $n ); }
 function wp_generate_password( $n, $x = true ) { return substr( str_repeat( 'Ab12cd34', 9 ), 0, $n ); }
 function wp_upload_dir() { return [ 'basedir' => '/tmp/none', 'baseurl' => 'https://stland.ir/wp-content/uploads' ]; }
 function wc_get_product( $id ) { return null; }
+$GLOBALS['opt'] = [];
+$GLOBALS['http'] = null;
+function get_option( $k, $d = false ) { return $GLOBALS['opt'][ $k ] ?? $d; }
+function update_option( $k, $v, $a = null ) { $GLOBALS['opt'][ $k ] = $v; return true; }
+function wp_remote_get( $u, $a = [] ) { return $GLOBALS['http']; }
+function is_wp_error( $r ) { return null === $r; }
+function wp_remote_retrieve_response_code( $r ) { return $r[0]; }
+function wp_remote_retrieve_body( $r ) { return $r[1]; }
 $plugin = dirname( __DIR__, 2 ) . '/wp-content/plugins/stland-home/includes/';
 require $plugin . 'software.php';
 require $plugin . 'software-shop.php';
 require $plugin . 'software-admin.php';
+require $plugin . 'software-price.php';
 
 $fail = [];
 $eq   = static function ( $got, $want, string $what ) use ( &$fail ): void {
@@ -40,6 +49,30 @@ $eq( count( $r ), 2, 'ردیفِ خالی می‌افتد' );
 $eq( [ $r[0]['price'], $r[0]['id'], $r[0]['wc'] ], [ 250000, 'abcd1234', 7 ], 'قیمتِ فارسی و شناسه‌ی ثابت' );
 $eq( [ $r[1]['file'], $r[1]['url'], strlen( $r[1]['id'] ) ], [ '', '', 8 ], 'فایلِ بیرونی، پیوندِ خطرناک و شناسه‌ی ساختگی رد می‌شود' );
 $eq( stlh_soft_path( 'https://stland.ir/wp-content/uploads/stlh-software/../../../wp-config.php' ), '', 'مسیر از پوشه بیرون نمی‌زند' );
+
+// قیمت از حساب‌لند
+$eq( stlh_soft_price_parse( '{"plans":[{"title":"یک‌ماهه","price":"۱۰۰,۰۰۰","period":"ماهانه"},{"price":0}]}' ), [ [ 'title' => 'یک‌ماهه', 'price' => 100000, 'period' => 'ماهانه' ] ], 'طرح‌ها؛ قیمتِ صفر می‌افتد' );
+$eq( stlh_soft_price_parse( '250000' )[0]['price'], 250000, 'عددِ ساده' );
+$eq( [ stlh_soft_price_parse( '' ), stlh_soft_price_parse( '{"plans":[]}' ), stlh_soft_price_parse( '<html>login 2026</html>' ), stlh_soft_price_parse( '{"price":"رایگان"}' ) ], [ [], [], [], [] ], 'بی قیمت' );
+$u = 'https://hesab.example/price';
+$GLOBALS['http'] = [ 200, '{"price":90000}' ];
+$eq( [ stlh_soft_price_fetch( $u ), count( stlh_soft_plans( $u ) ) ], [ true, 1 ], 'خوانده و نگه داشته می‌شود' );
+$GLOBALS['http'] = null;
+$eq( [ stlh_soft_price_fetch( $u ), count( stlh_soft_plans( $u ) ) ], [ false, 1 ], 'قطعیِ کوتاه: قیمتِ آخر' );
+$eq( stlh_soft_plans( $u, time() + STLH_SOFT_PRICE_TTL + 5 ), [], 'قطعیِ بلند: به‌زودی' );
+$GLOBALS['http'] = [ 500, 'x' ];
+$eq( stlh_soft_price_fetch( $u ), false, 'خطای ۵۰۰ = بی‌جواب' );
+$GLOBALS['http'] = [ 200, '{"plans":[]}' ];
+stlh_soft_price_fetch( $u );
+$eq( stlh_soft_plans( $u ), [], 'جوابِ خالی: همان لحظه به‌زودی' );
+$blank = stlh_soft_blank();
+$pay   = [ 'show' => 'price' ];
+$trial = [ 'show' => 'noprice' ];
+$store = [ 'price_src' => 'remote', 'price_url' => $u ] + $blank;
+$eq( [ stlh_soft_button_on( $pay, $store ), stlh_soft_button_on( $trial, $store ), stlh_soft_button_on( [], $store ) ], [ false, true, true ], 'بی قیمت: پرداخت پنهان، آزمایشی پیدا' );
+$GLOBALS['http'] = [ 200, '{"price":90000}' ];
+stlh_soft_price_fetch( $u );
+$eq( [ stlh_soft_button_on( $pay, $store ), stlh_soft_button_on( $trial, $store ) ], [ true, false ], 'با قیمت: برعکس' );
 
 echo $fail ? "software FAIL:\n  " . implode( "\n  ", $fail ) . "\n" : "software ok\n";
 exit( $fail ? 1 : 0 );

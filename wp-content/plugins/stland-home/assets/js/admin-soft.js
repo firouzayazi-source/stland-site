@@ -64,7 +64,7 @@
         var b = row.querySelector('summary b'), i = row.querySelector('[name$="[' + b.dataset.t + ']"]');
         b.textContent = (i && i.value.trim()) || b.dataset.e;
     }
-    all('.stlh-sf-row').forEach(when);
+    all('.stlh-sf-row, .stlh-sf-when').forEach(when);
     all('.stlh-sf-rows').forEach(function (r) { $(r).sortable({ handle: 'summary .stlh-grip', items: '> .stlh-sf-row', axis: 'y', update: touch }); });
     all('.stlh-sf-shots').forEach(function (r) { $(r).sortable({ items: '> .stlh-sf-shot', update: shots }); });
 
@@ -79,8 +79,8 @@
         if (row) { head(row); }
     });
     form.addEventListener('change', function (e) {
-        var row = e.target.closest('.stlh-sf-row');
-        if (row && e.target.matches('[data-k]')) { when(row); }
+        var row = e.target.closest('.stlh-sf-row'), box = e.target.closest('.stlh-sf-row, .stlh-sf-when');
+        if (box && e.target.matches('[data-k]')) { when(box); }
         if (e.target.matches('[data-file]')) { upload(e.target); }
     });
     all('[data-num]').forEach(function (i) { i.value = i.value.replace(/\B(?=(\d{3})+$)/g, ','); });

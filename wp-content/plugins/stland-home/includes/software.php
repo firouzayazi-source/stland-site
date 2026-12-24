@@ -54,6 +54,8 @@ function stlh_soft_blank(): array {
 		'badge'   => '', // برچسبِ کوچک («تازه»)
 		'price'   => '', // متنِ آزادِ قیمت؛ خالی = نشان داده نمی‌شود
 		'price_n' => '',
+		'price_src' => 'manual', // `remote` = از نشانیِ عمومیِ حساب‌لند (`software-price.php`)
+		'price_url' => '',
 		'ver'     => '',
 		'buttons' => [], // [label, url, main]
 		'shots'   => [], // شناسه‌ی عکس‌ها
@@ -232,6 +234,10 @@ function stlh_soft_schema( WP_Post $p, array $d ): string {
 		'screenshot'          => array_values( array_filter( array_map( static fn( $i ) => wp_get_attachment_image_url( (int) $i, 'large' ), $d['shots'] ) ) ),
 		'publisher'           => [ '@type' => 'Organization', 'name' => get_bloginfo( 'name' ), 'url' => home_url( '/' ) ],
 	] );
+	$plans = stlh_soft_item_plans( $d );
+	if ( $plans ) {
+		$min = (int) min( array_column( $plans, 'price' ) );
+	}
 	if ( null !== $min ) {
 		$app['offers'] = [ '@type' => 'Offer', 'price' => $min * 10, 'priceCurrency' => 'IRR' ];
 	}
@@ -268,6 +274,41 @@ function stlh_soft_toman( int $n ): string {
 	return stlh_fa( number_format( $n, 0, '.', '٬' ) ) . ' ' . stlh_label( 'price_toman' );
 }
 
+/** طرح‌های قیمتِ محصولی که قیمتش از حساب‌لند می‌آید */
+function stlh_soft_item_plans( array $d ): array {
+	return 'remote' === $d['price_src'] ? stlh_soft_plans( $d['price_url'] ) : [];
+}
+
+function stlh_soft_plan_text( array $p ): string {
+	// نامِ طرح خودش دوره را می‌گوید؛ دوره فقط وقتی طرح نام ندارد
+	return '' !== $p['title'] ? $p['title'] . ': ' . stlh_soft_toman( (int) $p['price'] ) : stlh_soft_toman( (int) $p['price'] ) . ( '' !== $p['period'] ? ' / ' . $p['period'] : '' );
+}
+
+/** متنِ کوتاهِ قیمت برای کارت؛ '' = چیزی نشان نده */
+function stlh_soft_price_text( array $d ): string {
+	if ( 'remote' !== $d['price_src'] ) {
+		return stlh_fa( $d['price'] );
+	}
+	$plans = stlh_soft_item_plans( $d );
+	if ( ! $plans ) {
+		return stlh_label( 'soft_price_soon' );
+	}
+	if ( 1 === count( $plans ) ) {
+		return stlh_fa( stlh_soft_plan_text( $plans[0] ) );
+	}
+	return stlh_label( 'soft_price_from', [ '{قیمت}' => stlh_soft_toman( min( array_column( $plans, 'price' ) ) ) ] );
+}
+
+/** دکمه‌های «فقط وقتی قیمت هست/نیست» */
+function stlh_soft_button_on( array $b, array $d ): bool {
+	$has = 'remote' === $d['price_src'] ? (bool) stlh_soft_item_plans( $d ) : '' !== $d['price'];
+	return match ( $b['show'] ?? '' ) {
+		'price'   => $has,
+		'noprice' => ! $has,
+		default   => true,
+	};
+}
+
 /** خلاصه‌ی وضعیتِ دانلود برای کارت: پولی/رایگان/به‌زودی */
 function stlh_soft_state( array $d ): array {
 	$modes = array_map( 'stlh_soft_mode', $d['downs'] );
@@ -283,7 +324,7 @@ function stlh_soft_card( WP_Post $p, bool $small = false ): string {
 	$d = stlh_soft_data( $p->ID );
 	[ $m, $mt ] = stlh_soft_state( $d );
 	// افزودنی‌ای که هنوز فقط «به‌زودی» است و متنی ندارد صفحه‌ی خالی باز نکند
-	$link = ! $p->post_parent || 'soon' !== $m || '' !== trim( $p->post_content ) || $d['feats'] || $d['buttons'];
+	$link = ! $p->post_parent || 'soon' !== $m || '' !== trim( $p->post_content ) || $d['feats'] || $d['buttons'] || $d['steps'];
 	$tag  = $link ? 'a' : 'div';
 	$h    = $small ? 'h3' : 'h2';
 	return '<' . $tag . ' class="stlh-sw-card' . ( $small ? ' is-small' : '' ) . '"' . ( $link ? ' href="' . esc_url( stlh_soft_url( $p ) ) . '"' : '' ) . '>'
@@ -293,7 +334,8 @@ function stlh_soft_card( WP_Post $p, bool $small = false ): string {
 		. '<span class="stlh-sw-cm">'
 		. ( 'draft' === $p->post_status ? '<i class="stlh-sw-pill is-draft">' . esc_html( stlh_label( 'soft_draft' ) ) . '</i>' : '' )
 		. ( '' !== $d['badge'] ? '<i class="stlh-sw-pill">' . esc_html( $d['badge'] ) . '</i>' : '' )
-		. ( '' !== $d['price'] ? '<b>' . esc_html( stlh_fa( $d['price'] ) ) . '</b>' : ( '' !== $mt ? '<i class="stlh-sw-pill is-' . $m . '">' . esc_html( $mt ) . '</i>' : '' ) )
+		. ( '' !== stlh_soft_price_text( $d ) ? '<b>' . esc_html( stlh_soft_price_text( $d ) ) . '</b>' : ( '' !== $mt ? '<i class="stlh-sw-pill is-' . $m . '">' . esc_html( $mt ) . '</i>' : '' ) )
+		. ( $p->post_parent && 'soon' === $m && '' !== stlh_soft_price_text( $d ) ? '<i class="stlh-sw-pill is-soon">' . esc_html( $mt ) . '</i>' : '' )
 		. '</span></span></' . $tag . '>';
 }
 
@@ -344,7 +386,7 @@ function stlh_soft_html( WP_Post $p ): string {
 	$d    = stlh_soft_data( $p->ID );
 	$btns = '';
 	foreach ( $d['buttons'] as $b ) {
-		if ( '' !== $b['label'] && '' !== $b['url'] ) {
+		if ( '' !== $b['label'] && '' !== $b['url'] && stlh_soft_button_on( $b, $d ) ) {
 			$btns .= '<a class="stlh-sw-btn' . ( ! empty( $b['main'] ) ? ' is-main' : '' ) . '" href="' . esc_url( $b['url'] ) . '">' . esc_html( $b['label'] ) . '</a>';
 		}
 	}
@@ -370,11 +412,14 @@ function stlh_soft_html( WP_Post $p ): string {
 	$subs = $p->post_parent ? [] : stlh_soft_items( $p->ID, ! empty( $GLOBALS['stlh_soft_private'] ) );
 	$adds = implode( '', array_map( static fn( $a ) => stlh_soft_card( $a, true ), $subs ) );
 
+	$plans  = stlh_soft_item_plans( $d );
+	$prices = 'remote' === $d['price_src'] ? ( $plans ? array_map( 'stlh_soft_plan_text', $plans ) : [ stlh_label( 'soft_price_soon' ) ] ) : array_filter( [ $d['price'] ] );
+
 	return stlh_soft_crumbs( $p )
 		. '<header class="stlh-sw-hero">' . stlh_soft_icon( $p, 96 ) . '<div class="stlh-sw-ht">'
 		. ( '' !== $d['badge'] ? '<i class="stlh-sw-pill">' . esc_html( $d['badge'] ) . '</i>' : '' )
 		. '<h1>' . esc_html( $p->post_title ) . '</h1>' . ( '' !== $d['tagline'] ? '<p>' . esc_html( $d['tagline'] ) . '</p>' : '' )
-		. ( '' !== $d['price'] || '' !== $d['ver'] ? '<div class="stlh-sw-meta">' . ( '' !== $d['price'] ? '<b>' . esc_html( stlh_fa( $d['price'] ) ) . '</b>' : '' ) . ( '' !== $d['price_n'] ? '<span>' . esc_html( stlh_fa( $d['price_n'] ) ) . '</span>' : '' ) . ( '' !== $d['ver'] ? '<span>' . esc_html( stlh_label( 'soft_ver', [ '{نسخه}' => stlh_fa( $d['ver'] ) ] ) ) . '</span>' : '' ) . '</div>' : '' )
+		. ( $prices || '' !== $d['ver'] ? '<div class="stlh-sw-meta' . ( count( $prices ) > 1 ? ' is-plans' : '' ) . '">' . implode( '', array_map( static fn( $t ) => '<b>' . esc_html( stlh_fa( $t ) ) . '</b>', $prices ) ) . ( '' !== $d['price_n'] ? '<span>' . esc_html( stlh_fa( $d['price_n'] ) ) . '</span>' : '' ) . ( '' !== $d['ver'] ? '<span>' . esc_html( stlh_label( 'soft_ver', [ '{نسخه}' => stlh_fa( $d['ver'] ) ] ) ) . '</span>' : '' ) . '</div>' : '' )
 		. '</div>' . ( $btns ? '<div class="stlh-sw-btns">' . $btns . '</div>' : '' ) . '</header>'
 		. ( $shots ? '<div class="stlh-sw-shots" tabindex="0" role="group" aria-label="' . esc_attr( stlh_label( 'soft_shot' ) ) . '">' . $shots . '</div>' : '' )
 		. stlh_soft_sec( 'about', stlh_label( 'soft_about' ), '' !== trim( $p->post_content ) ? '<div class="stlh-sw-tx">' . stlh_soft_text( $p->post_content ) . '</div>' : '' )
