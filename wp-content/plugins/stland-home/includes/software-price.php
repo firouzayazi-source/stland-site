@@ -27,19 +27,38 @@ function stlh_soft_price_parse( string $body ): array {
 		$n = stlh_soft_int( trim( $body ) ); // متنِ ساده: فقط خودِ عدد
 		return $n ? [ [ 'title' => '', 'price' => $n, 'period' => '' ] ] : [];
 	}
+	$cur  = strtoupper( (string) ( is_string( $j['currency'] ?? '' ) ? ( $j['currency'] ?? '' ) : '?' ) );
+	if ( ! in_array( $cur, [ '', 'IRT', 'IRR' ], true ) ) {
+		return []; // واحدِ ناشناخته: قیمتِ غلط نشان ندهیم
+	}
 	$rows = isset( $j['plans'] ) && is_array( $j['plans'] ) ? $j['plans'] : [ $j ];
 	$out  = [];
 	foreach ( array_slice( $rows, 0, 8 ) as $r ) {
-		$price = is_array( $r ) ? stlh_soft_int( $r['price'] ?? null ) : 0;
+		$price = is_array( $r ) ? stlh_soft_int( $r['price'] ?? $r['amount'] ?? null ) : 0;
+		$price = 'IRR' === $cur ? intdiv( $price, 10 ) : $price; // صفحه همیشه تومان
 		if ( $price ) {
+			$name  = $r['title'] ?? $r['name'] ?? $r['label'] ?? '';
 			$out[] = [
-				'title'  => mb_substr( sanitize_text_field( (string) ( is_scalar( $r['title'] ?? '' ) ? ( $r['title'] ?? '' ) : '' ) ), 0, 40 ),
+				'title'  => mb_substr( sanitize_text_field( (string) ( is_scalar( $name ) ? $name : '' ) ), 0, 40 ),
 				'price'  => $price,
 				'period' => mb_substr( sanitize_text_field( (string) ( is_scalar( $r['period'] ?? '' ) ? ( $r['period'] ?? '' ) : '' ) ), 0, 20 ),
 			];
 		}
 	}
 	return $out;
+}
+
+/** روزهای آزمایشی که حساب‌لند اعلام کرده (۰ = نگفته) */
+function stlh_soft_price_trial( string $body ): int {
+	$j = json_decode( trim( $body ), true );
+	$n = is_array( $j ) ? stlh_soft_int( $j['trial_days'] ?? 0 ) : 0;
+	return $n <= 366 ? $n : 0;
+}
+
+/** روزهای آزمایشیِ تازه‌خوانده‌شده */
+function stlh_soft_trial_days( string $url ): int {
+	$r = '' === $url ? [] : stlh_soft_price_rec( $url );
+	return time() - (int) ( $r['ok_at'] ?? 0 ) <= STLH_SOFT_PRICE_TTL ? (int) ( $r['trial'] ?? 0 ) : 0;
 }
 
 function stlh_soft_price_rec( string $url ): array {
@@ -61,7 +80,9 @@ function stlh_soft_price_fetch( string $url ): bool {
 	$rec['tried_at'] = time();
 	$rec['code']     = $code;
 	if ( $code > 0 && $code < 500 ) {
-		$rec['plans'] = 200 === $code ? stlh_soft_price_parse( (string) wp_remote_retrieve_body( $res ) ) : [];
+		$body         = 200 === $code ? (string) wp_remote_retrieve_body( $res ) : '';
+		$rec['plans'] = stlh_soft_price_parse( $body );
+		$rec['trial'] = stlh_soft_price_trial( $body );
 		$rec['ok_at'] = time();
 	}
 	$all[ $url ] = $rec;
@@ -86,7 +107,7 @@ function stlh_soft_price_refresh(): void {
 	$shown = [];
 	foreach ( stlh_soft_price_urls() as $u ) {
 		stlh_soft_price_fetch( $u );
-		$shown[ $u ] = stlh_soft_plans( $u );
+		$shown[ $u ] = [ stlh_soft_plans( $u ), stlh_soft_trial_days( $u ) ];
 	}
 	$sig = md5( (string) wp_json_encode( $shown ) );
 	if ( get_option( 'stlh_soft_price_sig' ) !== $sig ) {

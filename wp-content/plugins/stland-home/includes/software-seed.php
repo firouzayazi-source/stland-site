@@ -8,7 +8,10 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-const STLH_SOFT_SEED_REV = 2;
+const STLH_SOFT_SEED_REV = 3;
+/** نشانی‌هایی که صاحب فروشگاه داد (۳ دی ۱۴۰۵) */
+const STLH_SOFT_PLANS_URL    = 'https://hesab.stland.ir/store-plans.php';
+const STLH_SOFT_REGISTER_URL = 'https://hesab.stland.ir/store/register.php';
 
 function stlh_soft_seed_defs(): array {
 	return [
@@ -52,10 +55,11 @@ function stlh_soft_seed_defs(): array {
 			'icon'    => 'hesabland-store.webp',
 			'tagline' => 'پنل جداگانه‌ی حساب‌لند برای فروشگاه و همکاران',
 			'body'    => 'حساب‌لند فروشگاهی پنل جداگانه‌ی فروشگاه است و در مرورگر باز می‌شود. صاحب فروشگاه و همکارانش با نام کاربری یا ایمیل و رمز وارد می‌شوند.',
-			'price_src' => 'remote', // نشانیِ قیمت را صاحب فروشگاه در پیشخوان می‌گذارد
+			'price_src' => 'remote',
+			'price_url' => STLH_SOFT_PLANS_URL,
 			'buttons'   => [
 				[ 'label' => 'خرید اشتراک', 'url' => 'https://hesab.stland.ir/store/subscription.php', 'show' => 'price', 'main' => '1' ],
-				[ 'label' => 'شروع آزمایشی', 'url' => 'https://hesab.stland.ir/store/start.php', 'show' => 'noprice', 'main' => '1' ],
+				[ 'label' => 'شروع آزمایشی', 'url' => STLH_SOFT_REGISTER_URL, 'show' => 'always', 'main' => '' ],
 				[ 'label' => 'ورود', 'url' => 'https://hesab.stland.ir/store/login.php', 'show' => 'always', 'main' => '' ],
 			],
 			'faq'     => [
@@ -101,6 +105,23 @@ function stlh_soft_seed_icon( string $file ): int {
 	wp_update_attachment_metadata( $id, wp_generate_attachment_metadata( $id, $up['file'] ) );
 	update_post_meta( $id, '_stlh_soft_icon', $file );
 	return (int) $id;
+}
+
+/** موردی که صاحب فروشگاه ذخیره کرده هم این دو نشانی را می‌گیرد — فقط جای خالی و پیوندِ موقتِ قبلی */
+function stlh_soft_seed_urls( int $id ): void {
+	if ( ! $id || 'trash' === get_post_status( $id ) ) {
+		return;
+	}
+	$d = stlh_soft_data( $id );
+	if ( 'remote' === $d['price_src'] && '' === $d['price_url'] ) {
+		$d['price_url'] = STLH_SOFT_PLANS_URL;
+	}
+	foreach ( $d['buttons'] as $i => $b ) {
+		if ( 'https://hesab.stland.ir/store/start.php' === $b['url'] ) {
+			$d['buttons'][ $i ] = [ 'url' => STLH_SOFT_REGISTER_URL, 'show' => 'always', 'main' => '' ] + $b;
+		}
+	}
+	update_post_meta( $id, STLH_SOFT_META, wp_slash( $d ) );
 }
 
 add_action( 'init', static function (): void {
@@ -151,6 +172,7 @@ add_action( 'init', static function (): void {
 			update_post_meta( $id, '_stlh_soft_' . $k, wp_slash( $def[ $k ] ?? '' ) );
 		}
 	}
+	stlh_soft_seed_urls( (int) ( $ids['store'] ?? 0 ) );
 	if ( strlen( stlh_soft_opt( 'pv' ) ) < 20 ) { // کلیدِ پیوندِ پیش‌نمایش
 		update_option( STLH_SOFT_OPT, [ 'pv' => wp_generate_password( 28, false ) ] + (array) get_option( STLH_SOFT_OPT, [] ) + [ 'intro' => 'معرفی، دانلود و راهنمای راه‌اندازی نرم‌افزارها، یک‌جا.' ], false );
 		$GLOBALS['stlh_soft_fresh'] = true;

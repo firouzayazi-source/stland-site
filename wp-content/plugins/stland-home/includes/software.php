@@ -385,10 +385,10 @@ function stlh_soft_down_row( WP_Post $p, array $r ): string {
 function stlh_soft_html( WP_Post $p ): string {
 	$d    = stlh_soft_data( $p->ID );
 	$btns = '';
-	foreach ( $d['buttons'] as $b ) {
-		if ( '' !== $b['label'] && '' !== $b['url'] && stlh_soft_button_on( $b, $d ) ) {
-			$btns .= '<a class="stlh-sw-btn' . ( ! empty( $b['main'] ) ? ' is-main' : '' ) . '" href="' . esc_url( $b['url'] ) . '">' . esc_html( $b['label'] ) . '</a>';
-		}
+	$on   = array_values( array_filter( $d['buttons'], static fn( $b ) => '' !== $b['label'] && '' !== $b['url'] && stlh_soft_button_on( $b, $d ) ) );
+	$main = array_filter( array_column( $on, 'main' ) );
+	foreach ( $on as $i => $b ) { // هیچ دکمه‌ی پررنگی دیده نمی‌شود ⇒ اولی پررنگ
+		$btns .= '<a class="stlh-sw-btn' . ( ! empty( $b['main'] ) || ( ! $main && 0 === $i ) ? ' is-main' : '' ) . '" href="' . esc_url( $b['url'] ) . '">' . esc_html( $b['label'] ) . '</a>';
 	}
 	$shots = '';
 	foreach ( $d['shots'] as $i => $img ) {
@@ -415,11 +415,14 @@ function stlh_soft_html( WP_Post $p ): string {
 	$plans  = stlh_soft_item_plans( $d );
 	$prices = 'remote' === $d['price_src'] ? ( $plans ? array_map( 'stlh_soft_plan_text', $plans ) : [ stlh_label( 'soft_price_soon' ) ] ) : array_filter( [ $d['price'] ] );
 
+	$trial  = 'remote' === $d['price_src'] ? stlh_soft_trial_days( $d['price_url'] ) : 0;
+	$trial  = $trial ? stlh_label( 'soft_trial_days', [ '{روز}' => stlh_fa( $trial ) ] ) : '';
+
 	return stlh_soft_crumbs( $p )
 		. '<header class="stlh-sw-hero">' . stlh_soft_icon( $p, 96 ) . '<div class="stlh-sw-ht">'
 		. ( '' !== $d['badge'] ? '<i class="stlh-sw-pill">' . esc_html( $d['badge'] ) . '</i>' : '' )
 		. '<h1>' . esc_html( $p->post_title ) . '</h1>' . ( '' !== $d['tagline'] ? '<p>' . esc_html( $d['tagline'] ) . '</p>' : '' )
-		. ( $prices || '' !== $d['ver'] ? '<div class="stlh-sw-meta' . ( count( $prices ) > 1 ? ' is-plans' : '' ) . '">' . implode( '', array_map( static fn( $t ) => '<b>' . esc_html( stlh_fa( $t ) ) . '</b>', $prices ) ) . ( '' !== $d['price_n'] ? '<span>' . esc_html( stlh_fa( $d['price_n'] ) ) . '</span>' : '' ) . ( '' !== $d['ver'] ? '<span>' . esc_html( stlh_label( 'soft_ver', [ '{نسخه}' => stlh_fa( $d['ver'] ) ] ) ) . '</span>' : '' ) . '</div>' : '' )
+		. ( $prices || $trial || '' !== $d['ver'] ? '<div class="stlh-sw-meta' . ( count( $prices ) > 1 ? ' is-plans' : '' ) . '">' . implode( '', array_map( static fn( $t ) => '<b>' . esc_html( stlh_fa( $t ) ) . '</b>', $prices ) ) . ( '' !== $d['price_n'] ? '<span>' . esc_html( stlh_fa( $d['price_n'] ) ) . '</span>' : '' ) . ( $trial ? '<span>' . esc_html( $trial ) . '</span>' : '' ) . ( '' !== $d['ver'] ? '<span>' . esc_html( stlh_label( 'soft_ver', [ '{نسخه}' => stlh_fa( $d['ver'] ) ] ) ) . '</span>' : '' ) . '</div>' : '' )
 		. '</div>' . ( $btns ? '<div class="stlh-sw-btns">' . $btns . '</div>' : '' ) . '</header>'
 		. ( $shots ? '<div class="stlh-sw-shots" tabindex="0" role="group" aria-label="' . esc_attr( stlh_label( 'soft_shot' ) ) . '">' . $shots . '</div>' : '' )
 		. stlh_soft_sec( 'about', stlh_label( 'soft_about' ), '' !== trim( $p->post_content ) ? '<div class="stlh-sw-tx">' . stlh_soft_text( $p->post_content ) . '</div>' : '' )

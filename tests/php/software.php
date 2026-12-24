@@ -51,6 +51,10 @@ $eq( [ $r[1]['file'], $r[1]['url'], strlen( $r[1]['id'] ) ], [ '', '', 8 ], 'ف�
 $eq( stlh_soft_path( 'https://stland.ir/wp-content/uploads/stlh-software/../../../wp-config.php' ), '', 'مسیر از پوشه بیرون نمی‌زند' );
 
 // قیمت از حساب‌لند
+$real = '{"currency":"IRT","currency_label":"تومان","trial_days":14,"plans":[]}';
+$eq( [ stlh_soft_price_parse( $real ), stlh_soft_price_trial( $real ) ], [ [], 14 ], 'شکلِ واقعیِ store-plans.php' );
+$eq( stlh_soft_price_parse( '{"currency":"IRR","plans":[{"name":"ماهانه","price":1000000}]}' ), [ [ 'title' => 'ماهانه', 'price' => 100000, 'period' => '' ] ], 'ریال ⇒ تومان؛ name' );
+$eq( stlh_soft_price_parse( '{"currency":"USD","plans":[{"price":5}]}' ), [], 'واحدِ ناشناخته' );
 $eq( stlh_soft_price_parse( '{"plans":[{"title":"یک‌ماهه","price":"۱۰۰,۰۰۰","period":"ماهانه"},{"price":0}]}' ), [ [ 'title' => 'یک‌ماهه', 'price' => 100000, 'period' => 'ماهانه' ] ], 'طرح‌ها؛ قیمتِ صفر می‌افتد' );
 $eq( stlh_soft_price_parse( '250000' )[0]['price'], 250000, 'عددِ ساده' );
 $eq( [ stlh_soft_price_parse( '' ), stlh_soft_price_parse( '{"plans":[]}' ), stlh_soft_price_parse( '<html>login 2026</html>' ), stlh_soft_price_parse( '{"price":"رایگان"}' ) ], [ [], [], [], [] ], 'بی قیمت' );
