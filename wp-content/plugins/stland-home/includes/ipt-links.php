@@ -200,8 +200,8 @@ function stlh_ipt_menu_tools(): array {
 
 /* ───── صفحه‌ی هر آیفون ───── */
 
-/** نامِ مدلِ کاتالوگِ ابزارها از نامِ محصول («آیفون ۱۵ پرو مکس ۲۵۶…» → «iPhone 15 Pro Max»)؛ ناشناخته = '' */
-function stlh_ipt_model_of( string $name ): string {
+/** نامِ انگلیسیِ مدل از نامِ محصول («آیفون ۱۵ پرو مکس ۲۵۶…» → «iPhone 15 Pro Max»)، بی نگاه به کاتالوگ؛ ناخوانا = '' */
+function stlh_iphone_name_en( string $name ): string {
 	$n = strtolower( strtr( $name, [ '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9' ] ) );
 	$n = strtr( $n, [ 'آیفون' => 'iphone', 'ایفون' => 'iphone', 'پرومکس' => 'pro max', 'پرو مکس' => 'pro max', 'پرو' => 'pro', 'مکس' => 'max', 'پلاس' => 'plus', 'مینی' => 'mini', 'ایر' => 'air' ] );
 	if ( ! preg_match( '/iphone\s*(\d{1,2}e?|xs|xr|x|se)(?![a-z0-9])\s*(pro\s*max|pro|plus|mini|max|air)?/u', $n, $m ) ) {
@@ -213,6 +213,15 @@ function stlh_ipt_model_of( string $name ): string {
 	$want = trim( 'iPhone ' . $num . ( '' !== $suf ? ' ' . ucwords( $suf ) : '' ) );
 	if ( 'XS' === $num && 'Max' === ucwords( $suf ) ) {
 		$want = 'iPhone XS Max';
+	}
+	return $want;
+}
+
+/** نامِ مدلِ کاتالوگِ ابزارها از نامِ محصول؛ ناشناخته = '' */
+function stlh_ipt_model_of( string $name ): string {
+	$want = stlh_iphone_name_en( $name );
+	if ( '' === $want ) {
+		return '';
 	}
 	foreach ( (array) stlh_ipt_cfg()['models'] as $mm ) {
 		if ( 0 === strcasecmp( (string) ( $mm['name'] ?? '' ), $want ) ) {

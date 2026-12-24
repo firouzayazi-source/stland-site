@@ -78,7 +78,7 @@ function stlh_sanitize( mixed $in ): array {
 	$in  = is_array( $in ) ? $in : [];
 	$out = [];
 	$prev = (array) get_option( STLH_OPT, [] );
-	$keep = [ 'banner_alt', 'banner_link', 'banner_desktop', 'banner_mobile', 'big_pay_from', 'bank_default_from', 'cart_button_fix', 'finder_cat', 'seo_boost', 'shipping_local_word' ];
+	$keep = [ 'banner_alt', 'banner_link', 'banner_desktop', 'banner_mobile', 'big_pay_from', 'bank_default_from', 'cart_button_fix', 'finder_cat', 'seo_boost', 'sold_twins', 'shipping_local_word' ];
 	foreach ( stlh_defaults() as $k => $def ) {
 		// کلیدی که در صفحه‌ی تنظیمات خانه ندارد با ذخیره به پیش‌فرض برنگردد
 		$v         = $in[ $k ] ?? ( in_array( $k, $keep, true ) ? ( $prev[ $k ] ?? $def ) : $def );
