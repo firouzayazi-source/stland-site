@@ -182,3 +182,20 @@ add_action( 'init', static function (): void {
 	update_option( 'stlh_soft_seed', STLH_SOFT_SEED_REV, false );
 	delete_option( 'stlh_soft_seed_lock' );
 }, 60 );
+
+/**
+ * باز کردنِ بخش برای مشتری — صاحب فروشگاه، ۳ دی ۱۴۰۵: «عمومیش کن که بیاد». فقط یک بار: سه موردِ اولیه روشن، بخش و منو باز.
+ * بعد از این، هر خاموش/روشنی که صاحب فروشگاه در پیشخوان بزند می‌ماند.
+ */
+add_action( 'init', static function (): void {
+	if ( get_option( 'stlh_soft_golive' ) || (int) get_option( 'stlh_soft_seed', 0 ) < STLH_SOFT_SEED_REV || wp_doing_ajax() ) {
+		return;
+	}
+	update_option( 'stlh_soft_golive', time(), false );
+	foreach ( get_posts( [ 'post_type' => STLH_SOFT, 'post_status' => 'draft', 'numberposts' => 10, 'meta_key' => '_stlh_soft_key' ] ) as $p ) { // phpcs:ignore WordPress.DB.SlowDBQuery
+		wp_update_post( [ 'ID' => $p->ID, 'post_status' => 'publish' ] );
+	}
+	update_option( STLH_SOFT_OPT, [ 'live' => '1', 'menu' => '1' ] + (array) get_option( STLH_SOFT_OPT, [] ), false );
+	$GLOBALS['stlh_soft_fresh'] = true;
+	stlh_soft_purge( true ); // منو روی همه‌ی صفحه‌هاست
+}, 65 );
