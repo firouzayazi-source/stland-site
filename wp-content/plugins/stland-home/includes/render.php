@@ -35,7 +35,7 @@ function stlh_webp_set( int $id, array $widths ): string {
 	$full = (int) ( wp_getimagesize( $file )[0] ?? 0 );
 	foreach ( $widths as $w ) {
 		$w = $full ? min( $w, $full ) : $w;
-		$n = 'stlh-webp/' . $id . '-' . $w . '-' . filemtime( $file ) . '.webp';
+		$n = 'stlh-webp/' . $id . '-' . $w . '-' . filemtime( $file ) . '-q72.webp'; // کیفیت در نام، تا با تغییرش دوباره ساخته شود
 		if ( ! is_file( $up['basedir'] . '/' . $n ) ) {
 			wp_mkdir_p( $up['basedir'] . '/stlh-webp' );
 			$ed = wp_get_image_editor( $file );
@@ -45,7 +45,7 @@ function stlh_webp_set( int $id, array $widths ): string {
 			if ( $w < $full ) {
 				$ed->resize( $w, null );
 			}
-			$ed->set_quality( 82 );
+			$ed->set_quality( 72 ); // ۸۲ ← ۷۲ (۴ دی ۱۴۰۵): بنرِ گوشی ۲۷٪ سبک‌تر، به چشم بی‌فرق
 			if ( is_wp_error( $ed->save( $up['basedir'] . '/' . $n, 'image/webp' ) ) ) {
 				return '';
 			}
