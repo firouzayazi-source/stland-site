@@ -42,6 +42,19 @@ function stlh_menu_group_of( string $slug, string $title, array $groups ): strin
 	return '';
 }
 
+/** تکه‌ای از نامِ فعلی (یا نشانیِ woocommerce) => کلیدِ نامِ تازه؛ «ووکامرس فارسی» جلوتر از خودِ فروشگاه‌ساز نمی‌خورد چون آن با نشانی است */
+function stlh_menu_names(): array {
+	return [
+		'woocommerce'  => 'menu_orders',
+		'ووکامرس فارسی' => 'menu_woo_fa',
+		'Yoast'        => 'menu_seo',
+		'LiteSpeed Cache' => 'menu_cache',
+		'Swatches Bakala' => 'menu_swatches',
+		'کامنت استوری' => 'menu_story',
+		'تنظیمات ترب'  => 'menu_torob',
+	];
+}
+
 add_action( 'admin_head', static function (): void {
 	global $menu;
 	if ( is_network_admin() || ! is_array( $menu ) ) {
@@ -62,6 +75,13 @@ add_action( 'admin_head', static function (): void {
 			$item[0] = $title = stlh_label( 'menu_theme' );
 		}
 		$g = stlh_menu_group_of( $slug, $title, $groups );
+		// نامِ فارسی و گویا (صاحب فروشگاه، ۴ دی: «نوشته‌ها رو با نامِ استاندارد و در دسترس»)؛ پس از گروه‌بندی، تا تکه‌نام‌ها همان اصلی باشند
+		foreach ( stlh_menu_names() as $from => $key ) {
+			if ( 'woocommerce' === $from ? 'woocommerce' === $slug : false !== mb_stripos( $title, $from ) ) {
+				$item[0] = str_ireplace( 'woocommerce' === $from ? $title : ( 'Yoast' === $from ? 'Yoast SEO' : $from ), esc_html( stlh_label( $key ) ), (string) $item[0] );
+				break;
+			}
+		}
 		if ( '' === $g ) {
 			$top[] = $item;
 			continue;
