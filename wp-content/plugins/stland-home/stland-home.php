@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       استوک لند — فروشگاه
  * Description:       صفحه اصلی داینامیک استوک لند — بنر، دسته‌ها، ردیف محصولات، پیشنهاد ویژه، شبکه‌ها، سوالات متداول و مقالات. شورت‌کد: [stl_home]
- * Version:           1.84.178
+ * Version:           1.84.179
  * Requires at least: 6.3
  * Requires PHP:      8.1
  * Requires Plugins:  woocommerce
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'STLH_VER', '1.84.178' );
+define( 'STLH_VER', '1.84.179' );
 // نسخه‌ی قرارداد با حسابداری (contract/card-meta.json) — پنلِ سلامتِ حسابداری با آن می‌سنجد
 define( 'STLH_CONTRACT', 10 );
 define( 'STLH_DIR', plugin_dir_path( __FILE__ ) );
@@ -110,6 +110,7 @@ require_once STLH_DIR . 'includes/software-price.php';
 require_once STLH_DIR . 'includes/software-seed.php';
 require_once STLH_DIR . 'includes/software-admin.php';
 require_once STLH_DIR . 'includes/admin-clean.php';
+require_once STLH_DIR . 'includes/admin-menu.php';
 require_once STLH_DIR . 'includes/admin-hub.php';
 
 add_action( 'wp_enqueue_scripts', function (): void {
