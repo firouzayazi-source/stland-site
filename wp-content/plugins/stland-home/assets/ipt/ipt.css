@@ -328,7 +328,7 @@ width:100%;max-width:760px;margin:16px auto 32px;padding:0 12px;box-sizing:borde
  vertical-align:middle}
 .sl-cmp{padding:4px 0}
 .sl-cmp-pick{display:flex;align-items:center;gap:8px;margin-bottom:14px}
-.sl-cmp-sel{flex:1;min-width:0;padding:10px 12px;border-radius:var(--r-sm);
+.sl-cmp-sel{line-height:1.6!important;padding-top:0!important;padding-bottom:0!important;min-height:45px;flex:1;min-width:0;padding:10px 12px;border-radius:var(--r-sm);
  border:1px solid var(--ln);background:var(--card);color:var(--ink);
  font-family:inherit;font-size:var(--t-sm);-webkit-appearance:none;appearance:none;
  

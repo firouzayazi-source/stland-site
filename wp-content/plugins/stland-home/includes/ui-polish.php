@@ -30,6 +30,14 @@ add_action( 'wp_head', static function (): void {
 		. '}'
 		. '.custom-stars{display:none!important}body.stlh-norate .white_catrating,body.stlh-norate .star-average,body.stlh-norate .star-count{display:none!important}'
 		. '.bk-blog-av{background:#0b1220 url(' . esc_url( STLH_URL . 'assets/img/author.webp?v=' . STLH_VER ) . ') center/cover no-repeat!important;color:transparent!important;font-size:0!important}';
+	// رایانه: نام‌های منوی بالا دوخطی می‌شدند (بررسیِ سراسری، ۴ دی ۱۴۰۵)
+	$css .= '@media(min-width:992px){#navbar-primary-fixed .bk_menu>.bakala>ul>li>.title>a{white-space:nowrap!important}}@media(min-width:992px) and (max-width:1439px){#navbar-primary-fixed .bk_menu>.bakala>ul>li>.title>a{font-size:12px!important;padding-left:2px!important;padding-right:2px!important}#navbar-primary-fixed .bk_menu>.bakala>ul>li>.arrow{margin:0!important}}@media(min-width:992px) and (max-width:1199px){#navbar-primary-fixed .bk_menu>.bakala>ul>li>.title>a{font-size:11px!important;padding-left:0!important;padding-right:0!important}#navbar-primary-fixed .bk_menu>.bakala>ul>li>.title>i{display:none!important}}';
+	// سربرگِ خالیِ نمونه‌ی صفحه‌ساز بالای «پیگیری سفارش» (نوارِ تیره‌ی بی‌متن)
+	$css .= '.elementor-10341 .elementor-element-24f4cb5{display:none!important}';
+	// صفحه‌های متنیِ فروشگاه (تماس، پرسش‌ها، شرایط…): نوشته به لبه‌ی صفحه چسبیده بود
+	if ( function_exists( 'stlh_store_pages' ) && is_page( array_column( array_values( stlh_store_pages() ), 0 ) ) ) {
+		$css .= '.default-page-template .entry-content.content-box{box-sizing:border-box;max-width:860px;margin-left:auto!important;margin-right:auto!important;padding:8px 18px 24px!important;line-height:2}';
+	}
 	if ( stlh_is_catalog() ) {
 		$css .= stlh_catalog_polish_css();
 	}
@@ -42,7 +50,7 @@ function stlh_catalog_polish_css(): string {
 		. '.stlh-ci .st-cb{display:inline-flex!important;align-items:center;gap:3px;height:22px;padding:0 7px;border-radius:7px;background:#f1f5f9;color:#334155;font-size:11px;font-weight:700;line-height:1;white-space:nowrap;box-shadow:none}'
 		. '.stlh-ci .st-cb svg{width:13px;height:13px;flex:0 0 auto}.stlh-ci .st-cb--photo{display:none!important}.stlh-ci .is-good svg{color:#0f9f6e}.stlh-ci .is-mid svg{color:#d98b06}.stlh-ci .is-low svg{color:#e0244d}'
 		// رایانه: دکمه‌ی سبد روی کلمه‌ی «تومان» می‌افتاد
-		. '@media(min-width:992px){ul.products li.instock .loop-add-to-cart a.button{top:-14px!important}ul.products .products__item-fatitle{height:40px!important;min-height:0!important;margin-top:16px!important}.stlh-ci{min-height:50px;margin:0 0 6px}}'
+		. '@media(min-width:992px){ul.products li.instock .loop-add-to-cart a.button{top:-14px!important}ul.products .products__item-fatitle{height:50px!important;min-height:0!important;margin-top:10px!important}.stlh-ci{min-height:50px;margin:0 0 6px}}'
 		. '@media(max-width:991px){.products-list article header{margin-bottom:0!important}.products-list article .product_title{margin:5px 0 2px!important;height:auto!important;min-height:0!important}.stlh-ci{padding:0}'
 		// دکمه‌ی سبد گوشه‌ی پایینِ کارت، بیرون از جریان، تا با خطِ مشخصات پایین نیفتد
 		. 'li.instock .products-list article>[data-type=info]{position:relative!important;min-height:160px}li.instock .products-list .product-pricing-info,li.instock .products-list .loop-add-to-cart{position:static!important}body.rtl ul.products li.product.instock .product-box-inner .products-list article .loop-add-to-cart>a.button.button{position:absolute!important;inset:auto auto 20px 12px!important;margin:0!important}body.rtl ul.products li.product.instock .products-list article .product-pricing-info{padding-left:62px!important}}'
