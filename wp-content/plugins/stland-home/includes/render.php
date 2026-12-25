@@ -35,7 +35,7 @@ function stlh_webp_set( int $id, array $widths ): string {
 	$full = (int) ( wp_getimagesize( $file )[0] ?? 0 );
 	foreach ( $widths as $w ) {
 		$w = $full ? min( $w, $full ) : $w;
-		$n = 'stlh-webp/' . $id . '-' . $w . '-' . filemtime( $file ) . '-q72.webp'; // کیفیت در نام، تا با تغییرش دوباره ساخته شود
+		$n = 'stlh-webp/' . $id . '-' . $w . '-' . filemtime( $file ) . '-q72b.webp'; // کیفیت در نام، تا با تغییرش دوباره ساخته شود
 		if ( ! is_file( $up['basedir'] . '/' . $n ) ) {
 			wp_mkdir_p( $up['basedir'] . '/stlh-webp' );
 			$ed = wp_get_image_editor( $file );
@@ -46,7 +46,12 @@ function stlh_webp_set( int $id, array $widths ): string {
 				$ed->resize( $w, null );
 			}
 			$ed->set_quality( 72 ); // ۸۲ ← ۷۲ (۴ دی ۱۴۰۵): بنرِ گوشی ۲۷٪ سبک‌تر، به چشم بی‌فرق
-			if ( is_wp_error( $ed->save( $up['basedir'] . '/' . $n, 'image/webp' ) ) ) {
+			// وردپرس هنگامِ تبدیلِ قالب (png ← webp) کیفیت را به پیش‌فرض برمی‌گرداند؛ پس با همین فیلتر نگه داشته می‌شود
+			$q = static fn() => 72;
+			add_filter( 'wp_editor_set_quality', $q, 99 );
+			$saved = $ed->save( $up['basedir'] . '/' . $n, 'image/webp' );
+			remove_filter( 'wp_editor_set_quality', $q, 99 );
+			if ( is_wp_error( $saved ) ) {
 				return '';
 			}
 		}
