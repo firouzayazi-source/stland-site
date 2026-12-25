@@ -81,7 +81,10 @@ add_action( 'admin_head', static function (): void {
 
 	// سبک: رنگ‌ها از خودِ پوسته‌ی پیشخوان؛ فقط فاصله، گوشه و سرگروه
 	echo '<style id="stlh-menu">#adminmenu li.stlh-m:not(.stlh-open){display:none}'
-		. '#adminmenu li.menu-top>a.menu-top{border-radius:10px;margin:1px 6px;width:auto}'
+		. '#adminmenu li.menu-top>a.menu-top{border-radius:10px!important;margin:1px 6px!important;width:auto}'
+		// با لمس، پس‌زمینه‌ی آبیِ خودِ ردیف پشتِ دکمه‌ی گرد پیدا می‌شد؛ و فلشِ «این‌جایی» شبیهِ دکمه بود و کاری نمی‌کرد
+		. '#adminmenu li.menu-top,#adminmenu li.menu-top:hover,#adminmenu li.opensub{background-color:transparent!important}'
+		. '#adminmenu li.menu-top:not(.stlh-g)>a.menu-top::after,#adminmenu li.wp-has-current-submenu>a.menu-top::after,#adminmenu li.current>a.menu-top::after,#adminmenu li a.wp-has-current-submenu::after{display:none!important}'
 		. '#adminmenu li.menu-top:not(.wp-has-current-submenu):not(.current)>a.menu-top{background-image:none!important;background-color:transparent}'
 		. '#adminmenu li.menu-top:not(.wp-has-current-submenu):not(.current):hover>a.menu-top{background-color:rgba(127,127,127,.18)}'
 		. '#adminmenu li.stlh-g{margin-top:6px;border-top:1px solid rgba(127,127,127,.22);padding-top:6px}'
