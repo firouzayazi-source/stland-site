@@ -102,16 +102,18 @@ add_action( 'template_redirect', static function (): void {
 
 add_filter( 'wpseo_exclude_from_sitemap_by_post_ids', static fn( $ids ) => array_merge( (array) $ids, array_keys( stlh_twins() ) ) );
 
-/** «آن گوشی فروخته شد؛ این یکی همان مدل است» — پنهان، فقط وقتی نشانی `#stlh-twin` دارد دیده می‌شود (بی اسکریپت) */
-add_action( 'woocommerce_single_product_summary', static function (): void {
-	static $done = false;
-	if ( $done || ! is_product() || ! in_array( (int) get_queried_object_id(), stlh_twins(), true ) ) {
+/**
+ * «آن گوشی فروخته شد؛ این یکی همان مدل است» — پنهان، فقط وقتی نشانی `#stlh-twin` دارد دیده می‌شود (بی اسکریپت). شناور زیرِ نوارِ
+ * بالا، نه داخلِ متن: پیوندِ `#` به عنصرِ داخلِ صفحه مشتری را از کنارِ عکس و نام رد می‌کرد. بعد از ۱۲ ثانیه خودش می‌رود.
+ */
+add_action( 'wp_footer', static function (): void {
+	if ( ! function_exists( 'is_product' ) || ! is_product() || ! in_array( (int) get_queried_object_id(), stlh_twins(), true ) ) {
 		return;
 	}
-	$done = true;
-	echo '<style>#stlh-twin{display:none;scroll-margin-top:160px;margin:10px 0;padding:12px 14px;border:1px solid #bfdbfe;border-radius:12px;background:#eff6ff;color:#1e3a8a;font-size:14px;line-height:1.9;text-align:right}#stlh-twin:target{display:block}</style>'
-		. '<p id="stlh-twin" dir="rtl">' . esc_html( stlh_label( 'twin_notice' ) ) . '</p>';
-}, 0 );
+	echo '<style>#stlh-twin{display:none;position:fixed;top:96px;left:12px;right:12px;z-index:9990;max-width:560px;margin:0 auto;padding:12px 14px;border:1px solid #bfdbfe;border-radius:12px;background:#eff6ff;color:#1e3a8a;font-size:14px;line-height:1.9;text-align:right;box-shadow:0 12px 30px -12px rgba(15,23,42,.45);pointer-events:none}'
+		. '#stlh-twin:target{display:block;animation:stlhTwin 12s forwards}@keyframes stlhTwin{0%,94%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}</style>'
+		. '<p id="stlh-twin" dir="rtl" role="status">' . esc_html( stlh_label( 'twin_notice' ) ) . '</p>';
+} );
 
 /* ─── متنِ صفحه‌ی مانده ─── */
 
@@ -148,7 +150,11 @@ function stlh_sold_similar( WC_Product $p ): array {
 	$gen = stlh_model_number( $p->get_name() );
 	$all = array_filter( stlh_finder_items(), static fn( $i ) => ! stlh_twin_is_new( $i[0] ) );
 	usort( $all, static fn( $a, $b ) => [ $en === stlh_iphone_name_en( $a[0]->get_name() ) ? 0 : 1, abs( $a[1] - $gen ), $a[2] ] <=> [ $en === stlh_iphone_name_en( $b[0]->get_name() ) ? 0 : 1, abs( $b[1] - $gen ), $b[2] ] );
-	return array_column( array_slice( $all, 0, 3 ), 0 );
+	$out = []; // از هر «مدل + حافظه» یکی
+	foreach ( $all as $i ) {
+		$out += [ stlh_twin_key( $i[0]->get_name(), false ) ?: 'id' . $i[0]->get_id() => $i[0] ];
+	}
+	return array_slice( array_values( $out ), 0, 3 );
 }
 
 function stlh_sold_text( WC_Product $p ): string {
