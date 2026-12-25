@@ -70,6 +70,8 @@ add_action( 'wp_enqueue_scripts', function (): void {
 		// «فروخته شد»: مبلغ و دکمه‌ی «فروخته شد» در شبکه‌ی سه‌ستونه از کارت بیرون می‌زدند (دسکتاپ، ۲۷ آذر ۱۴۰۵) ⇒ زیرِ هم و وسط‌چین
 		'body.archive ul.products li.outofstock .products__item-gift-price,body.search ul.products li.outofstock .products__item-gift-price{grid-template-columns:minmax(0,1fr)!important;direction:rtl!important;justify-items:center!important;row-gap:8px;min-width:0;max-width:100%}',
 		'body.archive ul.products li.outofstock .products__item-gift-price>*,body.search ul.products li.outofstock .products__item-gift-price>*{grid-column:1!important;max-width:100%;box-sizing:border-box}',
+		// قالب بالای «فروخته شد» ۴۵ پیکسل فاصله می‌گذاشت و در رایانه از پایینِ کارت بیرون می‌زد (عکسِ صاحب فروشگاه، ۴ دی ۱۴۰۵)
+		'body.archive ul.products li.outofstock .out_stock,body.search ul.products li.outofstock .out_stock{margin-top:4px!important}',
 	] ) );
 	// متنِ قرص: درصد با عددِ فارسی، یا مبلغ اگر صاحب فروشگاه «مبلغ» را انتخاب کرده (`stlh_sale_display`)
 	wp_register_script( 'stland-catalog', false, [], STLH_VER, [ 'in_footer' => true ] );

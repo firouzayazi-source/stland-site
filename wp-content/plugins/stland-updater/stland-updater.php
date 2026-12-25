@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name:       StockLand Updater
+ * Plugin Name:       استوک لند — به‌روزرسان
  * Description:       افزونه‌های استوک لند را از گیت‌هاب به‌روز می‌کند — مثل آپدیت معمولی افزونه‌ها، بدون FTP.
- * Version:           1.4.2
+ * Version:           1.4.3
  * Requires at least: 6.3
  * Requires PHP:      8.1
  * Text Domain:       stland-updater
