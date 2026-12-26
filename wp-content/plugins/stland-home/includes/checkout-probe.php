@@ -143,6 +143,21 @@ function stlh_probe_gateways( int $zp_amount = 15000 ): array {
 			}
 		}
 		$r['env_keys']  = array_keys( $env );
+		$r['verify_url'] = $env['PAYMENT_VERIFY'] ?? null;
+		// افزونه چطور درخواست می‌فرستد؟ واسطه فقط درخواست‌های خودِ وردپرس (`wp_remote_*`) را می‌گیرد
+		$r['calls'] = [ 'wp_remote' => 0, 'curl' => 0, 'soap' => 0 ];
+		$dir        = WP_PLUGIN_DIR . '/zhaket-woo-sep';
+		if ( is_dir( $dir ) ) {
+			foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ) ) as $f ) {
+				if ( 'php' !== $f->getExtension() || str_contains( $f->getPathname(), '/vendor/' ) ) {
+					continue;
+				}
+				$code                  = (string) file_get_contents( $f->getPathname() );
+				$r['calls']['wp_remote'] += preg_match_all( '/\bwp_(safe_)?remote_(post|request)\s*\(/', $code );
+				$r['calls']['curl']      += preg_match_all( '/\bcurl_(init|exec)\s*\(/', $code );
+				$r['calls']['soap']      += preg_match_all( '/\b(SoapClient|nusoap_client)\b/i', $code );
+			}
+		}
 		$r['token_url'] = $env['TOKEN_URL'] ?? null;
 		if ( ! empty( $env['TOKEN_URL'] ) ) {
 			$resp = wp_remote_post( $env['TOKEN_URL'], [
