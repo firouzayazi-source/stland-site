@@ -276,7 +276,7 @@ CSS;
 }
 
 /** مقاله‌هایی که فهرستِ زنده‌ی «فروش ویژه» ([stl_sale]) دارند، با هر تغییرِ کالا از حافظه‌ی موقتِ صفحه پاک می‌شوند (`cache.php`) */
-const STLH_LIVE_SALE_POSTS = [ 'black-friday-1405' ];
+const STLH_LIVE_SALE_POSTS = [ 'black-friday-1405', 'iphone-by-budget' ]; // دومی `[stl_budget]`
 add_filter( 'stlh_live_urls', static function ( $urls ) {
 	foreach ( STLH_LIVE_SALE_POSTS as $slug ) {
 		$p = get_page_by_path( $slug, OBJECT, 'post' );

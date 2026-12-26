@@ -104,6 +104,57 @@ function stlh_finder_css( string $chev = 'none' ): string {
 		. '.stlh-fx-form{gap:6px;margin-bottom:12px}.stlh-fx-f{flex:1 1 0}.stlh-fx-f select{height:36px!important;line-height:34px!important;font-size:12px;padding:0 10px 0 26px!important;background-position:left 10px center;background-size:10px}}';
 }
 
+/* ───── «با بودجه‌ات کدام آیفون؟» (`[stl_budget]`، برنامه‌ی محتوای ماهِ سوم، ۵ دی ۱۴۰۵) ───── */
+
+/** همه‌ی گوشی‌های موجودِ `finder_cat` (ایر و Duo هم، که شماره‌ی نسل ندارند) به تفکیکِ قیمت؛ پله‌ی خالی نمی‌آید */
+function stlh_budget_list(): string {
+	if ( ! function_exists( 'wc_get_products' ) ) {
+		return '';
+	}
+	$bands = [ 100, 150, 200, 300, 0 ]; // سقفِ هر پله به میلیون تومان؛ صفر = بالاتر
+	$in    = [];
+	foreach ( wc_get_products( [ 'status' => 'publish', 'stock_status' => 'instock', 'category' => [ (string) stlh_opt( 'finder_cat' ) ], 'limit' => 300 ] ) as $p ) {
+		$price = stlh_pg_toman( (float) $p->get_price() );
+		if ( $price <= 0 ) {
+			continue;
+		}
+		foreach ( $bands as $i => $m ) {
+			if ( ! $m || $price <= $m * 1000000 ) {
+				$in[ $i ][] = [ $price, $p ];
+				break;
+			}
+		}
+	}
+	if ( ! $in ) {
+		return '<p>' . esc_html( stlh_label( 'finder_none' ) ) . '</p>';
+	}
+	ksort( $in );
+	$nav = '';
+	$out = '';
+	foreach ( $in as $i => $items ) {
+		$fa    = static fn( int $n ) => stlh_fa( (string) $n );
+		$from  = $i ? $bands[ $i - 1 ] : 0;
+		$title = ! $bands[ $i ] ? stlh_label( 'budget_over', [ '{از}' => $fa( $from ) ] )
+			: ( $from ? stlh_label( 'budget_between', [ '{از}' => $fa( $from ), '{تا}' => $fa( $bands[ $i ] ) ] ) : stlh_label( 'budget_under', [ '{تا}' => $fa( $bands[ $i ] ) ] ) );
+		usort( $items, static fn( $a, $b ) => $a[0] <=> $b[0] );
+		$cards = '';
+		foreach ( $items as [ , $p ] ) {
+			$cards .= stlh_card( $p );
+		}
+		$nav .= '<a href="#budget-' . (int) $i . '">' . esc_html( $title ) . '</a>';
+		$out .= '<h2 id="budget-' . (int) $i . '">' . esc_html( $title ) . '</h2><div class="stlh-bg-grid">' . $cards . '</div>';
+	}
+	// سبکِ ضروری داخلِ خروجی (CSSِ ترکیبیِ LiteSpeed قاعده‌ی تازه را دیر می‌آورد)
+	$css = '.stlh-bg-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.stlh-bg-nav a{border:1px solid #bfdbfe;background:#eff6ff;color:#1d4ed8;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:800;text-decoration:none}'
+		. '.stlh-bg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 26px}.stlh-bg-grid .st-pr-card{margin:0;box-shadow:none}.stlh-bg-grid .st-pr-card img{margin:0!important}';
+	return '<style>' . $css . stlh_card_price_css() . '</style><div class="stlh-bg" dir="rtl"><nav class="stlh-bg-nav">' . $nav . '</nav>' . $out . '</div>';
+}
+
+add_shortcode( 'stl_budget', static function (): string {
+	stlh_assets();
+	return stlh_cached( 'budget', 'stlh_budget_list' );
+} );
+
 /* ───── «گوشی‌ات را چند می‌خریم؟» در صفحه‌ی گوشی ───── */
 
 add_action( 'woocommerce_after_add_to_cart_form', static function (): void {
