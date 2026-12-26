@@ -141,7 +141,7 @@ function stlh_budget_list(): string {
 		foreach ( $items as [ , $p ] ) {
 			$cards .= stlh_card( $p );
 		}
-		$nav .= '<a href="#budget-' . (int) $i . '">' . esc_html( $title ) . '</a>';
+		$nav .= '<a href="#budget-' . (int) $i . '">' . esc_html( str_replace( [ 'آیفون ', ' تومان' ], '', $title ) ) . '</a>';
 		$out .= '<h2 id="budget-' . (int) $i . '">' . esc_html( $title ) . '</h2><div class="stlh-bg-grid">' . $cards . '</div>';
 	}
 	// سبکِ ضروری داخلِ خروجی (CSSِ ترکیبیِ LiteSpeed قاعده‌ی تازه را دیر می‌آورد)
