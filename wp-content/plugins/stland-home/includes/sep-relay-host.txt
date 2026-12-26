@@ -15,22 +15,16 @@ function out( $code, $data ) {
 	exit;
 }
 
-$sent = isset( $_SERVER['HTTP_X_RELAY_SECRET'] ) ? $_SERVER['HTTP_X_RELAY_SECRET'] : '';
-if ( ! is_string( $sent ) || ! hash_equals( $SECRET, $sent ) ) {
+// رمز در خودِ نشانی است (…/index.php/k/<رمز>/…): افزونه‌ی سامان سرآیندِ دلخواه نمی‌فرستد
+$in = (string) parse_url( isset( $_SERVER['REQUEST_URI'] ) ? $_SERVER['REQUEST_URI'] : '', PHP_URL_PATH );
+if ( ! preg_match( '#/k/([a-f0-9]+)(/.+)$#', $in, $m ) || ! hash_equals( $SECRET, $m[1] ) ) {
 	out( 403, [ 'error' => 'forbidden' ] );
 }
 if ( ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) !== 'POST' ) {
 	out( 405, [ 'error' => 'only POST' ] );
 }
 // مقصد فقط از همین فهرست ساخته می‌شود، نه از ورودی
-$in   = (string) parse_url( isset( $_SERVER['REQUEST_URI'] ) ? $_SERVER['REQUEST_URI'] : '', PHP_URL_PATH );
-$path = '';
-foreach ( $ALLOWED as $a ) {
-	if ( substr( $in, -strlen( $a ) ) === $a ) {
-		$path = $a;
-		break;
-	}
-}
+$path = in_array( $m[2], $ALLOWED, true ) ? $m[2] : '';
 if ( '' === $path ) {
 	out( 404, [ 'error' => 'path not allowed' ] );
 }

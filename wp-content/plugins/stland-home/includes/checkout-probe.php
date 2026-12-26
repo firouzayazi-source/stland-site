@@ -143,9 +143,9 @@ function stlh_probe_gateways( int $zp_amount = 15000 ): array {
 			}
 		}
 		$r['env_keys']  = array_keys( $env );
-		$r['verify_url'] = $env['PAYMENT_VERIFY'] ?? null;
+		$r['verify_url'] = preg_replace( '#/k/[a-f0-9]+#', '/k/***', (string) ( $env['PAYMENT_VERIFY'] ?? '' ) );
 		// افزونه چطور درخواست می‌فرستد؟ واسطه فقط درخواست‌های خودِ وردپرس (`wp_remote_*`) را می‌گیرد
-		$r['calls'] = [ 'wp_remote' => 0, 'curl' => 0, 'soap' => 0 ];
+		$r['calls'] = [ 'wp_remote' => 0, 'curl' => 0, 'soap' => 0, 'env_token' => 0, 'env_verify' => 0 ];
 		$dir        = WP_PLUGIN_DIR . '/zhaket-woo-sep';
 		if ( is_dir( $dir ) ) {
 			foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ) ) as $f ) {
@@ -155,10 +155,12 @@ function stlh_probe_gateways( int $zp_amount = 15000 ): array {
 				$code                  = (string) file_get_contents( $f->getPathname() );
 				$r['calls']['wp_remote'] += preg_match_all( '/\bwp_(safe_)?remote_(post|request)\s*\(/', $code );
 				$r['calls']['curl']      += preg_match_all( '/\bcurl_(init|exec)\s*\(/', $code );
+				$r['calls']['env_token']  += preg_match_all( '/TOKEN_URL/', $code );
+				$r['calls']['env_verify'] += preg_match_all( '/PAYMENT_VERIFY/', $code );
 				$r['calls']['soap']      += preg_match_all( '/\b(SoapClient|nusoap_client)\b/i', $code );
 			}
 		}
-		$r['token_url'] = $env['TOKEN_URL'] ?? null;
+		$r['token_url'] = preg_replace( '#/k/[a-f0-9]+#', '/k/***', (string) ( $env['TOKEN_URL'] ?? '' ) );
 		if ( ! empty( $env['TOKEN_URL'] ) ) {
 			$resp = wp_remote_post( $env['TOKEN_URL'], [
 				'timeout' => 15,
@@ -166,7 +168,7 @@ function stlh_probe_gateways( int $zp_amount = 15000 ): array {
 				'body'    => wp_json_encode( [ 'action' => 'token', 'TerminalId' => $term, 'Amount' => 10000, 'ResNum' => 'probe' . time(), 'RedirectUrl' => $back, 'CellNumber' => '' ] ),
 			] );
 			if ( is_wp_error( $resp ) ) {
-				$r['error'] = $resp->get_error_message();
+				$r['error'] = preg_replace( '#/k/[a-f0-9]+#', '/k/***', $resp->get_error_message() );
 			} else {
 				$body       = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
 				$r['http']  = wp_remote_retrieve_response_code( $resp );

@@ -1,8 +1,8 @@
 <?php
 /**
  * واسطه‌ی درگاهِ سامان (۵ دی ۱۴۰۵، صاحب فروشگاه: «هاست ایران خریدم، درگاه را بالا بیاور»).
- * از آلمان اتصال به `sep.shaparak.ir` تایم‌اوت می‌شود. افزونه‌ی سامان با همین نشانی‌ها درخواست می‌فرستد؛ اینجا همان
- * درخواست به فایلِ واسطه روی هاستِ ایران فرستاده می‌شود. صفحه‌ی پرداختِ مشتری (مرورگر) دست نمی‌خورد.
+ * از آلمان اتصال به `sep.shaparak.ir` تایم‌اوت می‌شود. نشانیِ دو درخواستِ سرور در `.env`ِ افزونه‌ی سامان
+ * به فایلِ واسطه روی هاستِ ایران عوض می‌شود. صفحه‌ی پرداختِ مشتری (مرورگر) دست نمی‌خورد.
  * نشانیِ واسطه و رمز فقط در پایگاه داده‌اند (`stlh_sep_relay`)؛ رمز را خودِ سایت می‌سازد و داخلِ فایلِ دانلودی می‌گذارد.
  * نشانیِ خالی = خاموش و رفتارِ قبلی.
  */
@@ -13,26 +13,37 @@ function stlh_sep_relay(): array {
 	return [ 'url' => (string) ( $o['url'] ?? '' ), 'secret' => (string) ( $o['secret'] ?? '' ) ];
 }
 
-/** نشانیِ سامان → نشانیِ همان مسیر روی واسطه؛ خالی یعنی دست نزن */
-function stlh_sep_relay_target( string $url, string $relay ): string {
-	$u = wp_parse_url( $url );
-	if ( '' === $relay || 'sep.shaparak.ir' !== strtolower( (string) ( $u['host'] ?? '' ) ) || empty( $u['path'] ) ) {
-		return '';
-	}
-	return rtrim( $relay, '/' ) . $u['path'];
+/** خط‌های `.env`ِ افزونه‌ی سامان: `TOKEN_URL` و `PAYMENT_VERIFY` به واسطه، یا (نشانیِ خالی) برگشت به خودِ سامان */
+function stlh_sep_env_rewrite( string $env, string $relay, string $secret ): string {
+	$bank = 'https://sep.shaparak.ir';
+	$base = '' === $relay ? $bank : rtrim( $relay, '/' ) . '/k/' . $secret;
+	return (string) preg_replace_callback(
+		'#^(TOKEN_URL|PAYMENT_VERIFY)=.*?(/OnlinePG/OnlinePG|/verifyTxnRandomSessionkey/[A-Za-z/]+)(?=[ \t]*\r?$)#m',
+		static fn( $m ) => $m[1] . '=' . $base . $m[2],
+		$env
+	);
 }
 
-add_filter( 'pre_http_request', static function ( $pre, array $args, string $url ) {
-	$o  = stlh_sep_relay();
-	$to = stlh_sep_relay_target( $url, $o['url'] );
-	if ( false !== $pre || '' === $to || 'POST' !== strtoupper( (string) ( $args['method'] ?? 'GET' ) ) ) {
-		return $pre;
+/** افزونه‌ی سامان با cURLِ خودش درخواست می‌فرستد؛ تنها جای عوض کردنِ مقصد همان `.env` اوست (بیرون از دسترسِ وب: ۴۰۳) */
+function stlh_sep_env_sync(): string {
+	$file = WP_PLUGIN_DIR . '/zhaket-woo-sep/.env';
+	if ( ! is_readable( $file ) ) {
+		return 'missing';
 	}
-	$args['headers']                   = (array) ( $args['headers'] ?? [] );
-	$args['headers']['X-Relay-Secret'] = $o['secret'];
-	$args['timeout']                   = max( 20, (int) ( $args['timeout'] ?? 0 ) );
-	return wp_remote_request( $to, $args );
-}, 10, 3 );
+	$o   = stlh_sep_relay();
+	$old = (string) file_get_contents( $file );
+	$new = stlh_sep_env_rewrite( $old, $o['url'], $o['secret'] );
+	if ( $new === $old ) {
+		return 'same';
+	}
+	return is_writable( $file ) && false !== file_put_contents( $file, $new, LOCK_EX ) ? 'written' : 'readonly';
+}
+// به‌روز شدنِ افزونه‌ی سامان `.env` را برمی‌گرداند؛ با اولین بازدیدِ پیشخوان دوباره تنظیم می‌شود
+add_action( 'admin_init', static function (): void {
+	if ( stlh_sep_relay()['url'] ) {
+		stlh_sep_env_sync();
+	}
+} );
 
 add_action( 'admin_menu', static function (): void {
 	add_submenu_page( 'stland-hub', 'واسطه‌ی سامان', 'واسطه‌ی سامان', 'manage_options', 'stlh-sep-relay', 'stlh_sep_relay_page' );
@@ -57,11 +68,15 @@ add_action( 'admin_post_stlh_sep_relay', static function (): void {
 	}
 	$o['url'] = esc_url_raw( trim( (string) wp_unslash( $_POST['url'] ?? '' ) ), [ 'https' ] );
 	update_option( 'stlh_sep_relay', $o, false );
-	$msg = 'saved';
+	$msg  = 'saved';
+	$sync = stlh_sep_env_sync();
+	if ( 'readonly' === $sync || 'missing' === $sync ) {
+		$msg = 'ذخیره شد، ولی فایلِ تنظیمِ افزونه‌ی سامان عوض نشد (' . $sync . ').';
+	}
 	if ( isset( $_POST['test'] ) && $o['url'] ) {
-		$r = wp_remote_post( 'https://sep.shaparak.ir/OnlinePG/OnlinePG', [ 'timeout' => 20, 'headers' => [ 'Content-Type' => 'application/json' ], 'body' => '{}' ] );
+		$r = wp_remote_post( rtrim( $o['url'], '/' ) . '/k/' . $o['secret'] . '/OnlinePG/OnlinePG', [ 'timeout' => 20, 'headers' => [ 'Content-Type' => 'application/json' ], 'body' => '{}' ] );
 		if ( is_wp_error( $r ) ) {
-			$msg = 'خطا: ' . $r->get_error_message();
+			$msg = 'خطا: ' . str_replace( $o['secret'], '***', $r->get_error_message() );
 		} else {
 			$msg = 'پاسخ ' . (int) wp_remote_retrieve_response_code( $r ) . ' — آی‌پیِ خروجیِ هاست: ' . ( wp_remote_retrieve_header( $r, 'x-relay-ip' ) ?: '؟' )
 				. ' — ' . mb_substr( wp_strip_all_tags( (string) wp_remote_retrieve_body( $r ) ), 0, 200 );
