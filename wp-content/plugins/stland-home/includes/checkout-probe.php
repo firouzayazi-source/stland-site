@@ -40,6 +40,36 @@ function stlh_checkout_probe( WP_REST_Request $req ): array {
 		restore_error_handler();
 		return $out;
 	}
+	if ( $req->get_param( 'pay_order' ) ) {
+		// پاسخِ درگاه برای یک سفارشِ پرداخت‌نشده‌ی موجود: همان `process_payment` و صفحه‌ی پرداخت، با هر چه چاپ می‌شود
+		$order = wc_get_order( (int) $req->get_param( 'pay_order' ) );
+		if ( $order && $order->needs_payment() ) {
+			$mask = static fn( $v ) => preg_replace( [ '#/k/[a-f0-9]+#', '/wc_order_\w+/', '/\b[a-f0-9]{20,}\b/i' ], [ '/k/***', 'wc_order_***', '***' ], (string) $v );
+			$g    = WC()->payment_gateways->payment_gateways()[ $order->get_payment_method() ] ?? null;
+			if ( $g ) {
+				wc_load_cart();
+				$level = ob_get_level();
+				ob_start();
+				try {
+					$r             = $g->process_payment( $order->get_id() );
+					$out['result'] = array_map( $mask, (array) $r );
+					$out['notices'] = array_map( static fn( $n ) => wp_strip_all_tags( $n['notice'] ?? '' ), (array) wc_get_notices( 'error' ) );
+					wc_clear_notices();
+					$out['echo_process'] = mb_substr( $mask( ob_get_clean() ), 0, 600 );
+					ob_start();
+					do_action( 'woocommerce_receipt_' . $g->id, $order->get_id() );
+					$out['receipt'] = mb_substr( $mask( ob_get_clean() ), 0, 1500 );
+				} catch ( Throwable $e ) {
+					$out['error'] = $mask( $e->getMessage() . ' @ ' . str_replace( ABSPATH, '', $e->getFile() ) . ':' . $e->getLine() );
+				}
+				while ( ob_get_level() > $level ) {
+					ob_end_clean();
+				}
+			}
+		}
+		restore_error_handler();
+		return $out;
+	}
 	if ( ! empty( $req->get_param( 'gateways' ) ) ) {
 		$out['gateway_test'] = stlh_probe_gateways( max( 15000, (int) $req->get_param( 'zp_amount' ) ) );
 		restore_error_handler();
