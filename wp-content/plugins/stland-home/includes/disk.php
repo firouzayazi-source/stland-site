@@ -212,7 +212,9 @@ function stlh_sep_relay_report( WP_REST_Request $req ): array|WP_Error {
 function stlh_disk_error_tail(): array {
 	$wp  = untrailingslashit( ABSPATH );
 	$out = [];
-	foreach ( [ $wp . '/error_log', $wp . '/wp-admin/error_log', WP_CONTENT_DIR . '/debug.log', dirname( $wp ) . '/logs/php.error.log' ] as $f ) {
+	// گزارش‌های خودِ فروشگاه‌ساز (خطای کشنده و درگاه‌ها) در دو روزِ اخیر
+	$wc = array_filter( (array) glob( WP_CONTENT_DIR . '/uploads/wc-logs/*.log' ), static fn( $f ) => filemtime( $f ) > time() - 2 * DAY_IN_SECONDS );
+	foreach ( array_merge( [ $wp . '/error_log', $wp . '/wp-admin/error_log', WP_CONTENT_DIR . '/debug.log', dirname( $wp ) . '/logs/php.error.log' ], array_slice( $wc, -8 ) ) as $f ) {
 		if ( ! is_readable( $f ) ) {
 			continue;
 		}
@@ -223,6 +225,7 @@ function stlh_disk_error_tail(): array {
 		$prev  = '';
 		foreach ( $lines as $l ) {
 			$l   = preg_replace( '/((?:pass|secret|token|key)[^=:]*[=:]\s*)\S+/i', '$1***', mb_substr( $l, 0, 600 ) );
+			$l   = preg_replace( [ '#/k/[a-f0-9]+#', '/\b\d{8,}\b/' ], [ '/k/***', '***' ], $l ); // رمزِ واسطه و شماره‌های بلند
 			$sig = preg_replace( '/^\[[^\]]+\]\s*/', '', $l );
 			if ( $sig === $prev ) {
 				continue;
