@@ -56,9 +56,11 @@ function stlh_checkout_probe( WP_REST_Request $req ): array {
 					$out['notices'] = array_map( static fn( $n ) => wp_strip_all_tags( $n['notice'] ?? '' ), (array) wc_get_notices( 'error' ) );
 					wc_clear_notices();
 					$out['echo_process'] = mb_substr( $mask( ob_get_clean() ), 0, 600 );
-					ob_start();
-					do_action( 'woocommerce_receipt_' . $g->id, $order->get_id() );
-					$out['receipt'] = mb_substr( $mask( ob_get_clean() ), 0, 1500 );
+					if ( $req->get_param( 'receipt' ) ) { // صفحه‌ی پرداختِ سامان خودش `exit` می‌کند
+						ob_start();
+						do_action( 'woocommerce_receipt_' . $g->id, $order->get_id() );
+						$out['receipt'] = mb_substr( $mask( ob_get_clean() ), 0, 1500 );
+					}
 				} catch ( Throwable $e ) {
 					$out['error'] = $mask( $e->getMessage() . ' @ ' . str_replace( ABSPATH, '', $e->getFile() ) . ':' . $e->getLine() );
 				}
