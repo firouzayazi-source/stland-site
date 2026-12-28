@@ -22,7 +22,7 @@ function stlh_soft_seed_defs(): array {
 			'icon'    => 'hesabland.webp',
 			'tagline' => 'دفتر ساده‌ی درآمد و هزینه، با ثبت خودکار پیامک بانک در اندروید',
 			'body'    => "حساب‌لند شخصی دفتر مالی خودتان است: درآمد و هزینه را در آن ثبت می‌کنید و از مرورگر یا برنامه‌ی اندروید به آن سر می‌زنید.\n\nدر اندروید می‌توانید ثبت خودکار را روشن کنید. از آن به بعد پیامک برداشت و واریز بانک خودش در حساب‌لند ثبت می‌شود، حتی وقتی برنامه بسته است.",
-			'buttons' => [ [ 'label' => 'ثبت‌نام', 'url' => 'https://hesab.stland.ir/register.php', 'main' => '1' ] ],
+			'buttons' => [ [ 'label' => 'ثبت‌نام', 'url' => 'https://hesab.stland.ir/login.php', 'main' => '1' ] ],
 			'feats'   => [
 				[ 't' => 'ثبت خودکار از پیامک بانک', 'd' => 'پیامک برداشت و واریز ثبت می‌شود و اعلان «ثبت شد» می‌آید. اگر برنامه مطمئن نباشد، مثلاً حساب را پیدا نکند، اول از شما می‌پرسد.' ],
 				[ 't' => 'متن پیامک در گوشی می‌ماند', 'd' => 'فقط نوع، مبلغ، تاریخ، حساب و مانده برای ثبت فرستاده می‌شود. رمز پویا و پیامک تبلیغاتی خوانده نمی‌شود.' ],
@@ -34,7 +34,7 @@ function stlh_soft_seed_defs(): array {
 			'ver'     => '۲.۳',
 			'downs'   => [ [ 'id' => 'hsbandrd', 'label' => 'برنامه‌ی اندروید', 'os' => 'android', 'mode' => 'free', 'src' => 'url', 'url' => 'https://hesab.stland.ir/download/hesabland.apk', 'ver' => '۲.۳', 'size' => '۲٫۶ مگابایت' ] ],
 			'steps'   => [
-				[ 't' => 'حساب بسازید', 'd' => 'در <a href="https://hesab.stland.ir/register.php">صفحه‌ی ثبت‌نام</a> نام، نام کاربری، ایمیل و رمز را وارد کنید؛ یا <a href="https://hesab.stland.ir/sms-login.php">با شماره موبایل</a> وارد شوید تا حساب همان‌جا ساخته شود. اگر برنامه‌ی اندروید را نمی‌خواهید، همین کافی است.' ],
+				[ 't' => 'حساب بسازید', 'd' => 'در <a href="https://hesab.stland.ir/login.php">صفحه‌ی ورود</a> «حساب ندارم — می‌خواهم بسازم» را بزنید و نام، نام کاربری، ایمیل و رمز را وارد کنید؛ یا <a href="https://hesab.stland.ir/sms-login.php">با شماره موبایل</a> وارد شوید تا حساب همان‌جا ساخته شود. اگر برنامه‌ی اندروید را نمی‌خواهید، همین کافی است.' ],
 				[ 't' => 'برنامه‌ی اندروید را نصب کنید', 'd' => 'فایل را از بخش «دانلود» بگیرید و باز کنید. اگر گوشی پرسید، «اجازه از این منبع» را روشن کنید و برگردید. بعد با همان حساب وارد شوید.' ],
 				[ 't' => 'ثبت خودکار را روشن کنید', 'd' => 'در برنامه «ثبت خودکار از پیامک بانک» را روشن کنید و اجازه‌ی پیامک و اعلان را بدهید.' ],
 				[ 't' => 'اجازه‌ی کار در پس‌زمینه بدهید', 'd' => 'در همان صفحه «اجازه‌ی اجرا در پس‌زمینه (باتری)» را بزنید. در گوشی‌های شیائومی، هواوی، اوپو و ویوو «اجرای خودکار» را هم روشن کنید.' ],
@@ -199,3 +199,32 @@ add_action( 'init', static function (): void {
 	$GLOBALS['stlh_soft_fresh'] = true;
 	stlh_soft_purge( true ); // منو روی همه‌ی صفحه‌هاست
 }, 65 );
+
+/**
+ * دکمه‌ی «ثبت‌نام»ِ حساب‌لند شخصی به صفحه‌ی ورود (صاحب فروشگاه، ۷ دی ۱۴۰۵). یک بار روی موردِ ذخیره‌شده؛ فقط همین نشانی عوض می‌شود
+ * و بقیه‌ی چیزهایی که در پیشخوان نوشته شده می‌ماند. صفحه‌ی ثبت‌نامِ فروشگاهی (`store/register.php`) جداست.
+ */
+add_action( 'init', static function (): void {
+	if ( get_option( 'stlh_soft_login_url' ) || wp_doing_ajax() ) {
+		return;
+	}
+	update_option( 'stlh_soft_login_url', time(), false );
+	$swap = [
+		'در <a href="https://hesab.stland.ir/register.php">صفحه‌ی ثبت‌نام</a> نام،' => 'در <a href="https://hesab.stland.ir/login.php">صفحه‌ی ورود</a> «حساب ندارم — می‌خواهم بسازم» را بزنید و نام،',
+		'https://hesab.stland.ir/register.php' => 'https://hesab.stland.ir/login.php',
+	];
+	foreach ( get_posts( [ 'post_type' => STLH_SOFT, 'post_status' => [ 'publish', 'draft' ], 'numberposts' => 20 ] ) as $p ) {
+		$old = get_post_meta( $p->ID, STLH_SOFT_META, true );
+		if ( ! is_array( $old ) ) {
+			continue;
+		}
+		$new = map_deep( $old, static fn( $v ) => is_string( $v ) ? strtr( $v, $swap ) : $v );
+		if ( $new !== $old ) {
+			update_post_meta( $p->ID, STLH_SOFT_META, wp_slash( $new ) );
+			$hit = true;
+		}
+	}
+	if ( isset( $hit ) ) {
+		stlh_soft_purge( true );
+	}
+}, 66 );
