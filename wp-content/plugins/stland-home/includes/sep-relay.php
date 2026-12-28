@@ -10,7 +10,12 @@ defined( 'ABSPATH' ) || exit;
 
 function stlh_sep_relay(): array {
 	$o = (array) get_option( 'stlh_sep_relay', [] );
-	return [ 'url' => (string) ( $o['url'] ?? '' ), 'secret' => (string) ( $o['secret'] ?? '' ) ];
+	return [ 'url' => (string) ( $o['url'] ?? '' ), 'secret' => (string) ( $o['secret'] ?? '' ), 'secret_next' => (string) ( $o['secret_next'] ?? '' ), 'secret_bot' => (string) ( $o['secret_bot'] ?? '' ) ];
+}
+
+/** درخواستِ خالی به واسطه با این رمز؛ ۴۰۳ = رمز مالِ فایلِ روی هاست نیست */
+function stlh_sep_relay_ping( string $url, string $secret ) {
+	return wp_remote_post( rtrim( $url, '/' ) . '/k/' . $secret . '/OnlinePG/OnlinePG', [ 'timeout' => 20, 'headers' => [ 'Content-Type' => 'application/json' ], 'body' => '{}' ] );
 }
 
 /** خط‌های `.env`ِ افزونه‌ی سامان: `TOKEN_URL` و `PAYMENT_VERIFY` به واسطه، یا (نشانیِ خالی) برگشت به خودِ سامان */
@@ -55,30 +60,46 @@ add_action( 'admin_post_stlh_sep_relay', static function (): void {
 	}
 	check_admin_referer( 'stlh_sep_relay' );
 	$o = stlh_sep_relay();
-	if ( '' === $o['secret'] ) {
-		$o['secret'] = bin2hex( random_bytes( 32 ) );
-	}
 	if ( isset( $_POST['download'] ) ) {
+		// رمزِ تازه تا وقتی فایلش روی هاست جواب نداده «در انتظار» می‌ماند؛ درگاه در این فاصله با رمزِ قبلی کار می‌کند
+		$o['secret_next'] = $o['secret_next'] ?: bin2hex( random_bytes( 32 ) );
+		$o['secret_bot']  = $o['secret_bot'] ?: bin2hex( random_bytes( 32 ) );
 		update_option( 'stlh_sep_relay', $o, false );
 		nocache_headers();
 		header( 'Content-Type: application/octet-stream' );
 		header( 'Content-Disposition: attachment; filename="index.php"' );
-		echo str_replace( '__SECRET__', $o['secret'], (string) file_get_contents( STLH_DIR . 'includes/sep-relay-host.txt' ) ); // phpcs:ignore
+		echo strtr( (string) file_get_contents( STLH_DIR . 'includes/sep-relay-host.txt' ), [ '__SECRET__' => $o['secret_next'], '__BOT__' => $o['secret_bot'] ] ); // phpcs:ignore
 		exit;
 	}
 	$o['url'] = esc_url_raw( trim( (string) wp_unslash( $_POST['url'] ?? '' ) ), [ 'https' ] );
+	$r        = null;
+	$note     = '';
+	if ( isset( $_POST['test'] ) && $o['url'] ) {
+		if ( $o['secret_next'] ) {
+			$r = stlh_sep_relay_ping( $o['url'], $o['secret_next'] );
+			// فقط جوابی که از خودِ فایلِ تازه آمده (سرآیندِ واسطه) رمز را عوض می‌کند
+			if ( ! is_wp_error( $r ) && wp_remote_retrieve_header( $r, 'x-relay-ip' ) ) {
+				$o['secret']      = $o['secret_next'];
+				$o['secret_next'] = '';
+				$note             = 'فایلِ تازه جواب داد و رمز عوض شد. ';
+			} else {
+				$r    = null;
+				$note = 'فایلِ تازه هنوز روی هاست نیست؛ رمزِ قبلی ماند. ';
+			}
+		}
+		$r = $r ?? stlh_sep_relay_ping( $o['url'], $o['secret'] );
+	}
 	update_option( 'stlh_sep_relay', $o, false );
 	$msg  = 'saved';
 	$sync = stlh_sep_env_sync();
 	if ( 'readonly' === $sync || 'missing' === $sync ) {
 		$msg = 'ذخیره شد، ولی فایلِ تنظیمِ افزونه‌ی سامان عوض نشد (' . $sync . ').';
 	}
-	if ( isset( $_POST['test'] ) && $o['url'] ) {
-		$r = wp_remote_post( rtrim( $o['url'], '/' ) . '/k/' . $o['secret'] . '/OnlinePG/OnlinePG', [ 'timeout' => 20, 'headers' => [ 'Content-Type' => 'application/json' ], 'body' => '{}' ] );
+	if ( null !== $r ) {
 		if ( is_wp_error( $r ) ) {
-			$msg = 'خطا: ' . str_replace( $o['secret'], '***', $r->get_error_message() );
+			$msg = $note . 'خطا: ' . str_replace( $o['secret'], '***', $r->get_error_message() );
 		} else {
-			$msg = 'پاسخ ' . (int) wp_remote_retrieve_response_code( $r ) . ' — آی‌پیِ خروجیِ هاست: ' . ( wp_remote_retrieve_header( $r, 'x-relay-ip' ) ?: '؟' )
+			$msg = $note . 'پاسخ ' . (int) wp_remote_retrieve_response_code( $r ) . ' — آی‌پیِ خروجیِ هاست: ' . ( wp_remote_retrieve_header( $r, 'x-relay-ip' ) ?: '؟' )
 				. ' — ' . mb_substr( wp_strip_all_tags( (string) wp_remote_retrieve_body( $r ) ), 0, 200 );
 		}
 	}
@@ -102,5 +123,11 @@ function stlh_sep_relay_page(): void {
 	echo '<p>۲. نشانیِ همان فایل را بنویسید (باید با <code>https</code> باز شود و به <code>index.php</code> ختم شود). خالی = خاموش.</p>';
 	echo '<p><input type="url" dir="ltr" class="regular-text" style="max-width:100%" name="url" value="' . esc_attr( $o['url'] ) . '" placeholder="https://.../sep-relay/index.php"></p>';
 	echo '<p><button class="button button-primary" name="save" value="1">ذخیره</button> <button class="button" name="test" value="1">ذخیره و آزمایش</button></p></form>';
-	echo '<p>۳. آزمایشِ درست: پاسخی از خودِ سامان (حتی خطای پارامتر). <code>403</code> یعنی فایلِ قدیمی روی هاست است؛ دوباره دانلود و بارگذاری کنید.</p></div>';
+	echo '<p>۳. آزمایشِ درست: پاسخی از خودِ سامان (حتی خطای پارامتر). <code>403</code> یعنی فایلِ قدیمی روی هاست است؛ دوباره دانلود و بارگذاری کنید.</p>';
+	if ( $o['secret_bot'] ) {
+		echo '<h2>برای ربات</h2><p>در پنلِ ربات ← درگاه‌های پرداخت ← سامان، نشانیِ بالا را در «آدرس رلهٔ داخل ایران» و این رمز را در «راز مشترک رله» بگذارید. از این بخش عکس نفرستید.</p>'
+			. '<p><input type="password" readonly dir="ltr" id="stlh-bot-key" class="regular-text" style="max-width:100%" autocomplete="off" value="' . esc_attr( $o['secret_bot'] ) . '"> '
+			. '<button type="button" class="button" onclick="var b=this;navigator.clipboard.writeText(document.getElementById(\'stlh-bot-key\').value).then(function(){b.textContent=\'کپی شد\'})">کپیِ رمزِ ربات</button></p>';
+	}
+	echo '</div>';
 }

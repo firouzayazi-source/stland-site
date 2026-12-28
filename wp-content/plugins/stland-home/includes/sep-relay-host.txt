@@ -1,6 +1,7 @@
 <?php
 /* واسطه‌ی سامان — روی هاستِ داخلِ ایران. این فایل رمز دارد: برای کسی نفرستید و در مخزن نگذارید. */
 $SECRET  = '__SECRET__';
+$BOT     = '__BOT__';
 $ALLOWED = [
 	'/OnlinePG/OnlinePG',
 	'/verifyTxnRandomSessionkey/ipg/VerifyTransaction',
@@ -17,14 +18,20 @@ function out( $code, $data ) {
 
 // رمز در خودِ نشانی است (…/index.php/k/<رمز>/…): افزونه‌ی سامان سرآیندِ دلخواه نمی‌فرستد
 $in = (string) parse_url( isset( $_SERVER['REQUEST_URI'] ) ? $_SERVER['REQUEST_URI'] : '', PHP_URL_PATH );
-if ( ! preg_match( '#/k/([a-f0-9]+)(/.+)$#', $in, $m ) || ! hash_equals( $SECRET, $m[1] ) ) {
+// ربات رمزِ جداگانه‌ی خودش را در سرآیندِ X-Relay-Secret می‌فرستد (…/index.php/…)
+$sent = isset( $_SERVER['HTTP_X_RELAY_SECRET'] ) ? (string) $_SERVER['HTTP_X_RELAY_SECRET'] : '';
+if ( preg_match( '#/k/([a-f0-9]+)(/.+)$#', $in, $m ) && hash_equals( $SECRET, $m[1] ) ) {
+	$want = $m[2];
+} elseif ( '' !== $sent && hash_equals( $BOT, $sent ) && preg_match( '#/index\.php(/.+)$#', $in, $m ) ) {
+	$want = $m[1];
+} else {
 	out( 403, [ 'error' => 'forbidden' ] );
 }
 if ( ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) !== 'POST' ) {
 	out( 405, [ 'error' => 'only POST' ] );
 }
 // مقصد فقط از همین فهرست ساخته می‌شود، نه از ورودی
-$path = in_array( $m[2], $ALLOWED, true ) ? $m[2] : '';
+$path = in_array( $want, $ALLOWED, true ) ? $want : '';
 if ( '' === $path ) {
 	out( 404, [ 'error' => 'path not allowed' ] );
 }
