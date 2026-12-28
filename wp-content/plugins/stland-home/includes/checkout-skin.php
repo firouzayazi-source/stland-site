@@ -156,7 +156,12 @@ const STLH_BUY_TIDY_CSS = <<<'CSS'
 @media (max-width:767px){html body #navbar-primary-fixed.modern-header.sticky-header{position:relative!important;top:0!important}
 body .bk-steps{margin-bottom:0!important}
 
-.bk-cart-toast{width:calc(100% - 32px);justify-content:space-between;border-radius:8px!important}}
+.bk-cart-toast{width:calc(100% - 32px);justify-content:space-between;border-radius:8px!important}
+.woocommerce-order.style_two>img{width:110px!important;height:auto!important}
+.woocommerce-order.style_two ul.woocommerce-order-overview.order_details{display:block!important;margin:16px 0!important;padding:4px 14px!important;border:1px solid #e0e0e6!important;border-radius:12px!important;box-sizing:border-box}
+.woocommerce-order.style_two ul.woocommerce-order-overview.order_details li{display:flex!important;justify-content:space-between;align-items:center;gap:12px;width:100%!important;margin:0!important;padding:10px 0!important;border:0!important;text-align:right!important}
+.woocommerce-order.style_two ul.woocommerce-order-overview.order_details li+li{border-top:1px solid #eef0f4!important}
+.woocommerce-order.style_two ul.woocommerce-order-overview.order_details li strong{text-align:left}}
 CSS;
 
 add_action( 'wp_head', static function (): void {

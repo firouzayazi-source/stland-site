@@ -164,7 +164,10 @@ function stlh_bank_card( WC_Order $o ): string {
 }
 
 function stlh_bank_css(): string {
-	return '.stlh-bk{border:2px solid #1d4ed8;border-radius:16px;background:#fff;padding:18px;margin:0 0 22px;box-shadow:0 6px 24px rgba(29,78,216,.10);text-align:right;font-size:15px;line-height:1.8;max-width:100%;box-sizing:border-box}'
+	// ۷ دی ۱۴۰۵: کارت داخلِ ردیفِ دکمه‌های قالب می‌نشست و نصفِ صفحه می‌شد (عکسِ صاحب فروشگاه، سفارشِ ۴۵۷۲۳)؛ آیفون هم شبا را «تلفن» می‌دید
+	return '.thankyou-action-buttons:has(>.stlh-bk){flex-wrap:wrap!important}.thankyou-action-buttons>.stlh-bk{flex:0 0 100%!important;width:100%!important;order:-1}.thankyou-action-buttons:has(>.stlh-bk)>a{flex:1 1 0!important;min-width:0!important;padding-inline:8px!important;white-space:nowrap;font-size:14px!important}.stlh-bk p.stlh-bk-p{margin:12px 0 0!important;line-height:1.9!important}'
+		. '.stlh-bk-v a{color:inherit!important;font:inherit!important;text-decoration:none!important}'
+		. '.stlh-bk{border:1px solid #dbe3f5;border-radius:12px;background:#fff;padding:18px;margin:0 0 22px;box-shadow:none;text-align:right;font-size:15px;line-height:1.8;max-width:100%;box-sizing:border-box}'
 		. '.stlh-bk *{box-sizing:border-box}.stlh-bk-t{font-size:18px;font-weight:800;margin:0 0 12px;color:#111827}'
 		. '.stlh-bk-rows{display:flex;flex-direction:column;gap:8px}'
 		. '.stlh-bk-row{display:grid;grid-template-columns:118px 1fr auto;align-items:center;gap:10px;background:#f3f6ff;border-radius:12px;padding:10px 12px}'
@@ -181,7 +184,7 @@ function stlh_bank_css(): string {
 		. '.stlh-bk-form label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:#374151;font-weight:700}'
 		. '.stlh-bk-form input[type=text],.stlh-bk-form input[type=file]{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:15px;background:#fff;font-family:inherit}'
 		. '.stlh-bk-submit{background:#1d4ed8;color:#fff;border:0;border-radius:12px;padding:12px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit}.stlh-bk-submit[disabled]{opacity:.6}'
-		. '@media(max-width:560px){.stlh-bk{padding:14px}.stlh-bk-v[dir=ltr]{font-size:14px;letter-spacing:0}.stlh-bk-row{grid-template-columns:1fr auto;grid-template-areas:"l c" "v v"}.stlh-bk-l{grid-area:l}.stlh-bk-copy{grid-area:c}.stlh-bk-v{grid-area:v}.stlh-bk-row>span:empty{display:none}}';
+		. '@media(max-width:560px){.stlh-bk{padding:14px}.stlh-bk-rows{gap:0;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden}.stlh-bk-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l c" "v c";gap:0 10px;border-radius:0;background:#fff;padding:10px 12px}.stlh-bk-row+.stlh-bk-row{border-top:1px solid #eef0f4}.stlh-bk-l{grid-area:l;font-size:12px}.stlh-bk-copy{grid-area:c}.stlh-bk-v{grid-area:v;font-size:15px}.stlh-bk-v[dir=ltr]{font-size:13px;letter-spacing:-.2px;white-space:nowrap;text-align:right;word-break:normal}.stlh-bk-row>span:empty{display:none}}';
 }
 
 /* ───────────── جاها ───────────── */
@@ -354,3 +357,11 @@ add_action( 'woocommerce_email_before_order_table', static function ( $order, $s
 		? esc_html( stlh_label( 'bank_email_link' ) ) . ': ' . esc_url_raw( $url ) . "\n\n"
 		: '<p style="margin:0 0 16px"><a href="' . esc_url( $url ) . '" style="display:inline-block;background:#1d4ed8;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:bold">' . esc_html( stlh_label( 'bank_email_link' ) ) . '</a></p>'; // phpcs:ignore WordPress.Security.EscapeOutput
 }, 5, 3 );
+
+
+// آیفون بخشی از شبا را شماره‌ی تلفن می‌دید و پیوندِ آبی می‌کرد
+add_action( 'wp_head', static function (): void {
+	if ( function_exists( 'is_wc_endpoint_url' ) && ( is_wc_endpoint_url( 'order-received' ) || is_wc_endpoint_url( 'view-order' ) ) ) {
+		echo '<meta name="format-detection" content="telephone=no">' . "\n";
+	}
+}, 1 );

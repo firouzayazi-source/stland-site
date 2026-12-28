@@ -46,6 +46,15 @@ function stlh_checkout_probe( WP_REST_Request $req ): array {
 		restore_error_handler();
 		return $out;
 	}
+	if ( $req->get_param( 'warn' ) ) { // هشدارِ PHP به این اندازه؛ با `stlh_stderr=1` از راهِ قبلی (stderr)
+		$out['error_log'] = (string) ini_get( 'error_log' );
+		$out['log_errors'] = ini_get( 'log_errors' );
+		foreach ( range( 1, max( 1, (int) ( min( 40000, (int) $req->get_param( 'warn' ) ) / 200 ) ) ) as $i ) {
+			error_log( 'stlh probe ' . str_repeat( 'w', 180 ) ); // phpcs:ignore
+		}
+		restore_error_handler();
+		return $out;
+	}
 	if ( $req->get_param( 'pay_order' ) ) {
 		// پاسخِ درگاه برای یک سفارشِ پرداخت‌نشده‌ی موجود: همان `process_payment` و صفحه‌ی پرداخت، با هر چه چاپ می‌شود
 		$order = wc_get_order( (int) $req->get_param( 'pay_order' ) );
