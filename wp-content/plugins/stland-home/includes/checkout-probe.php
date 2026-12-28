@@ -58,6 +58,16 @@ function stlh_checkout_probe( WP_REST_Request $req ): array {
 		}
 		return $out;
 	}
+	if ( $req->get_param( 'sep_code' ) ) { // فقط خواندنِ کدِ تأییدِ افزونه‌ی سامان (ترمینال با ربات مشترک است)؛ `.env` خوانده نمی‌شود
+		$dir = WP_PLUGIN_DIR . '/zhaket-woo-sep';
+		foreach ( is_dir( $dir ) ? new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ) ) : [] as $f ) {
+			$code = 'php' === $f->getExtension() && ! str_contains( $f->getPathname(), '/vendor/' ) ? (string) file_get_contents( $f->getPathname() ) : '';
+			if ( preg_match( '/ResultCode|Verify|Reverse|RefNum/i', $code ) ) {
+				$out['files'][ substr( $f->getPathname(), strlen( $dir ) ) ] = $code;
+			}
+		}
+		return $out;
+	}
 	if ( $req->get_param( 'pay_order' ) ) {
 		// پاسخِ درگاه برای یک سفارشِ پرداخت‌نشده‌ی موجود: همان `process_payment` و صفحه‌ی پرداخت، با هر چه چاپ می‌شود
 		$order = wc_get_order( (int) $req->get_param( 'pay_order' ) );
