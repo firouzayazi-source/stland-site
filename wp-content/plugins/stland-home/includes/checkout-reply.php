@@ -38,7 +38,7 @@ add_action( 'init', static function (): void {
 	if ( ! stlh_co_is_submit() ) {
 		return;
 	}
-	$log  = [ 'at' => gmdate( 'c' ), 'admin' => current_user_can( 'manage_options' ), 'warn' => 0, 'warn_bytes' => 0 ];
+	$log  = [ 'id' => wp_generate_password( 8, false ), 'at' => gmdate( 'c' ), 'admin' => current_user_can( 'manage_options' ), 'warn' => 0, 'warn_bytes' => 0 ];
 	$prev = set_error_handler( static function ( $no, $str, $file = '', $line = 0 ) use ( &$log, &$prev ) {
 		if ( error_reporting() & $no ) {
 			++$log['warn'];
@@ -56,6 +56,17 @@ add_action( 'init', static function (): void {
 			}
 		} );
 	}
+	/*
+	 * جواب پیش از کارهای پایانی (پیامک، پاک‌سازی، گزارش) فرستاده شود: سایت هر بار جوابِ سالم می‌ساخت ولی به مرورگر نمی‌رسید، پس قطع
+	 * شدن بعد از ساختِ جواب و پیش از ارسالِ آن است. نشستِ مشتری در ادامه‌ی همین `shutdown` ذخیره می‌شود و دست نمی‌خورد.
+	 */
+	add_action( 'shutdown', static function () use ( &$log ): void {
+		while ( ob_get_level() > 0 && @ob_end_flush() ) { // phpcs:ignore
+			continue;
+		}
+		$log['sent'] = function_exists( 'fastcgi_finish_request' ) && fastcgi_finish_request();
+		$log['ms']   = (int) round( ( microtime( true ) - (float) ( $_SERVER['REQUEST_TIME_FLOAT'] ?? microtime( true ) ) ) * 1000 );
+	}, -999 );
 	ob_start( static function ( string $body, int $phase ) use ( &$log ): string {
 		if ( $phase & PHP_OUTPUT_HANDLER_START ) {
 			$log['json'] = '{' === substr( ltrim( $body ), 0, 1 );
@@ -72,13 +83,18 @@ add_action( 'init', static function (): void {
 		if ( $e && in_array( $e['type'], [ E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR ], true ) ) {
 			$log['fatal'] = mb_substr( str_replace( ABSPATH, '', $e['message'] . ' @ ' . $e['file'] . ':' . $e['line'] ), 0, 300 );
 		}
-		// بافرها پس از کارهای پایانی خالی می‌شوند؛ آن‌ها را ببند تا اندازه‌ها پیش از ثبت معلوم باشد
-		while ( ob_get_level() > 0 && @ob_end_flush() ) { // phpcs:ignore
-			continue;
-		}
-		$rows   = (array) get_option( 'stlh_co_reply', [] );
-		$rows[] = $log;
-		update_option( 'stlh_co_reply', array_slice( $rows, -20 ), false );
+		$log['end'] = false;
+		$save       = static function () use ( &$log ): void {
+			$rows = array_values( array_filter( (array) get_option( 'stlh_co_reply', [] ), static fn( $r ) => ( $r['id'] ?? '' ) !== $log['id'] ) );
+			$rows[] = $log;
+			update_option( 'stlh_co_reply', array_slice( $rows, -20 ), false );
+		};
+		$save();
+		// آخرین کارِ درخواست: اگر `end` درست نشد، چیزی در کارهای پایانیِ دیگر PHP را قطع کرده
+		register_shutdown_function( static function () use ( &$log, $save ): void {
+			$log['end'] = true;
+			$save();
+		} );
 	} );
 }, 0 );
 
