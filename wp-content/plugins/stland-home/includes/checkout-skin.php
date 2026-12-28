@@ -131,3 +131,36 @@ add_action( 'wp_head', static function (): void {
 		. '.apb-modal-dialog{max-height:calc(100dvh - 24px)!important;margin-block:12px!important}'
 		. 'body:has(.apb-modal.is-open) .bk-co-bar,body:has(.apb-modal.is-open) .bk-co-sheet{display:none!important}</style>' . "\n";
 }, 99 );
+
+/**
+ * مرتب کردنِ مسیرِ خرید (۷ دی ۱۴۰۵، از عکس‌های صاحب فروشگاه): دایره‌ی انتخاب روی «تومان»ِ روشِ ارسال می‌افتاد، کادرِ خطا آبی و
+ * با گوشه‌ی بزرگ بود، سربرگِ چسبان روی مرحله‌ها و پیام‌ها می‌ماند، نوارِ پیشرفتِ آبیِ بالا بی‌معنا بود و پیامِ «از سبد حذف شد» بریده.
+ * مستقل از کلیدِ `co_skin`؛ فقط CSSِ درون‌خط، قالب دست نمی‌خورد.
+ */
+const STLH_BUY_TIDY_CSS = <<<'CSS'
+.bk-cart #shipping_method .shipping_method_wrap{position:relative}
+.bk-cart #shipping_method .shipping_method_wrap>input[type=radio]{position:absolute!important;left:14px!important;top:50%!important;margin:-11px 0 0!important}
+.bk-cart #shipping_method li .shipping_method_wrap>input[type=radio]+label{padding:0 0 0 48px!important}
+.bk-cart .bk-co-ship-name{flex:1;min-width:0}
+.bk-cart .bk-co-ship-cost{margin-inline-start:auto;flex:none}
+.bk-co .woocommerce-error,.bk-co .woocommerce-info,.bk-co .woocommerce-message,.bk-cart-notices>*{border-radius:8px!important;corner-shape:round!important;line-height:1.9!important}
+.bk-co .woocommerce-error{border:1px solid #f5b5be!important;background:#fff2f4!important;color:#a3172c!important}
+.bk-co .woocommerce-error *{color:inherit!important;font-weight:600}
+.bk-co .woocommerce-error a{text-decoration:underline}
+.bk-co .bk-cow-nav{border-radius:8px!important;corner-shape:round!important}
+.bk-co .woocommerce-terms-and-conditions-wrapper .form-row label{justify-content:flex-start!important;gap:6px}
+.bk-co .woocommerce-terms-and-conditions-wrapper .required{margin:0!important;position:static!important}
+.bk-co .woocommerce-info a{color:var(--c-a1)!important}
+.bk-scroll-progress-bar{display:none!important}
+.bk-cart-toast span{white-space:normal!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.7}
+@media (max-width:767px){html body #navbar-primary-fixed.modern-header.sticky-header{position:relative!important;top:0!important}
+body .bk-steps{margin-bottom:0!important}
+
+.bk-cart-toast{width:calc(100% - 32px);justify-content:space-between;border-radius:8px!important}}
+CSS;
+
+add_action( 'wp_head', static function (): void {
+	if ( ! is_admin() && function_exists( 'is_cart' ) && ( is_cart() || is_checkout() ) ) {
+		echo '<style id="stlh-buy-tidy">' . STLH_BUY_TIDY_CSS . "</style>\n";
+	}
+}, 100 );
