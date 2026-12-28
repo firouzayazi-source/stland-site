@@ -40,6 +40,12 @@ function stlh_checkout_probe( WP_REST_Request $req ): array {
 		restore_error_handler();
 		return $out;
 	}
+	if ( $req->get_param( 'hdr' ) ) {
+		// سقفِ سرآیندِ وب‌سرور (بیشتر از آن = ۵۰۲)، و سرآیندی که پاک‌سازیِ یک محصول می‌سازد
+		header( 'X-Stlh-Pad: ' . str_repeat( 'a', min( 40000, (int) $req->get_param( 'hdr' ) ) ) );
+		restore_error_handler();
+		return $out;
+	}
 	if ( $req->get_param( 'pay_order' ) ) {
 		// پاسخِ درگاه برای یک سفارشِ پرداخت‌نشده‌ی موجود: همان `process_payment` و صفحه‌ی پرداخت، با هر چه چاپ می‌شود
 		$order = wc_get_order( (int) $req->get_param( 'pay_order' ) );
