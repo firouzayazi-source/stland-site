@@ -214,7 +214,7 @@ function stlh_disk_error_tail(): array {
 	$out = [];
 	// گزارش‌های خودِ فروشگاه‌ساز (خطای کشنده و درگاه‌ها) در دو روزِ اخیر
 	$wc = array_filter( (array) glob( WP_CONTENT_DIR . '/uploads/wc-logs/*.log' ), static fn( $f ) => filemtime( $f ) > time() - 2 * DAY_IN_SECONDS );
-	foreach ( array_merge( [ $wp . '/error_log', $wp . '/wp-admin/error_log', WP_CONTENT_DIR . '/debug.log', dirname( $wp ) . '/logs/php.error.log', stlh_php_log_file() ], array_slice( $wc, -8 ) ) as $f ) {
+	foreach ( array_merge( [ $wp . '/error_log', $wp . '/wp-admin/error_log', WP_CONTENT_DIR . '/debug.log', dirname( $wp ) . '/logs/php.error.log', (string) ini_get( 'error_log' ) ], array_slice( $wc, -8 ) ) as $f ) {
 		if ( ! is_readable( $f ) ) {
 			continue;
 		}

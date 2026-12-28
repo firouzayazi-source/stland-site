@@ -10,29 +10,12 @@
  *  ۲) نشانیِ مرحله‌ی بعد در نشستِ همان مشتری می‌ماند؛ اگر جواب خراب رسید، مرورگر همان را می‌گیرد و می‌رود — نه سفارشِ دوم.
  *  ۳) اندازه‌ی سرآیند و سلامتِ جواب ثبت می‌شود (`stlh_co_reply`، بی نام، رمز یا نشانیِ مشتری).
  *
- * سفارش‌های ۴۵۷۲۲ و ۴۵۷۲۳ نشان دادند سرآیند کوتاه بود (۸۴۶ و ۱۴۴۳ بایت) و باز خطا آمد؛ پس بندِ ۱ علت نبود، بندِ ۲ مشتری را جلو برد.
+ * سفارش‌های ۴۵۷۲۲ و ۴۵۷۲۳ نشان دادند سرآیند کوتاه بود (۸۴۶ و ۱۴۴۳ بایت) و باز خطا آمد؛ پس بندِ ۱ علت نبود، بندِ ۲ مشتری را جلو برد. هشدارهای PHP هم علت نبودند
+ * (`error_log`ِ سرور فایل است و ۱۲ کیلوبایت هشدار جواب را خراب نکرد).
  */
 defined( 'ABSPATH' ) || exit;
 
 const STLH_CO_RESUME_TTL = 180;
-
-/*
- * هشدارهای PHP وقتی `error_log` تعیین نشده از راهِ stderr به خودِ Nginx می‌روند و در همان بافرِ کوچکِ سرآیند (حدود ۴ کیلوبایت) می‌نشینند؛
- * چند هشدارِ یک افزونه یعنی جوابِ سالم با ۵۰۲ برمی‌گردد. پس به فایلی بیرون از ریشه‌ی سایت می‌روند (خواندن: `disk?errors=1`).
- */
-function stlh_php_log_file(): string {
-	return rtrim( sys_get_temp_dir(), '/' ) . '/stlh-php-' . substr( md5( ABSPATH ), 0, 10 ) . '.log';
-}
-if ( '' === (string) ini_get( 'error_log' ) && ! isset( $_GET['stlh_stderr'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-	$stlh_log = stlh_php_log_file();
-	if ( @filesize( $stlh_log ) > 2 * MB_IN_BYTES ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
-		@unlink( $stlh_log ); // phpcs:ignore
-	}
-	if ( @touch( $stlh_log ) ) { // phpcs:ignore
-		@chmod( $stlh_log, 0600 ); // phpcs:ignore
-		ini_set( 'error_log', $stlh_log ); // phpcs:ignore WordPress.PHP.IniSet
-	}
-}
 
 function stlh_co_is_submit(): bool {
 	return 'checkout' === ( $_GET['wc-ajax'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification
