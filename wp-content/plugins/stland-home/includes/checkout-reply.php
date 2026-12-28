@@ -21,23 +21,30 @@ function stlh_php_log_file(): string {
 	return rtrim( sys_get_temp_dir(), '/' ) . '/stlh-php-' . substr( md5( ABSPATH ), 0, 10 ) . '.log';
 }
 
-/* هشدار و یادداشتِ PHP به فایلِ خودمان (بیرون از ریشه‌ی سایت، خواندن: `disk?errors=1`)، فقط وقتی فایلِ سرور نوشتنی نیست. خطای کشنده دست نمی‌خورد. */
-$stlh_srv_log = (string) ini_get( 'error_log' );
-if ( 'cli' !== PHP_SAPI && ( '' === $stlh_srv_log || ! @is_writable( $stlh_srv_log ) ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
-	$stlh_prev = set_error_handler( static function ( $no, $str, $file = '', $line = 0 ) use ( &$stlh_prev ) { // phpcs:ignore
-		if ( ! ( error_reporting() & $no ) || ( $no & ( E_USER_ERROR | E_RECOVERABLE_ERROR ) ) ) {
-			return is_callable( $stlh_prev ) ? $stlh_prev( $no, $str, $file, $line ) : false;
+/*
+ * وقتی فایلِ خطای سرور نوشتنی نیست: اول فایلِ خودمان (بیرون از ریشه‌ی سایت، خواندن: `disk?errors=1`)؛ اگر سرور اجازه‌ی عوض کردنش را
+ * ندهد، هشدار و یادداشت گزارش نمی‌شوند و فقط خطای کشنده می‌ماند. `set_error_handler` کافی نبود: افزونه‌ی دیگری برش می‌داشت (سنجیده شد).
+ */
+function stlh_quiet_log(): void {
+	$cur = (string) ini_get( 'error_log' );
+	if ( 'cli' === PHP_SAPI || ( '' !== $cur && @is_writable( $cur ) ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		return;
+	}
+	$own = stlh_php_log_file();
+	if ( @filesize( $own ) > 2 * 1048576 ) { // phpcs:ignore
+		@unlink( $own ); // phpcs:ignore
+	}
+	if ( @touch( $own ) && @chmod( $own, 0600 ) ) { // phpcs:ignore
+		@ini_set( 'error_log', $own ); // phpcs:ignore
+		if ( ini_get( 'error_log' ) === $own ) {
+			return;
 		}
-		static $n = 0;
-		if ( ++$n <= 30 ) {
-			$f    = stlh_php_log_file();
-			$flag = @filesize( $f ) > 2 * 1048576 ? LOCK_EX : FILE_APPEND | LOCK_EX; // phpcs:ignore
-			@file_put_contents( $f, '[' . gmdate( 'c' ) . '] ' . $no . ' ' . mb_substr( (string) $str, 0, 300 ) . ' @ ' . str_replace( ABSPATH, '', (string) $file ) . ':' . $line . "\n", $flag ); // phpcs:ignore
-			@chmod( $f, 0600 ); // phpcs:ignore
-		}
-		return true;
-	} );
+	}
+	error_reporting( error_reporting() & ( E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR | E_USER_ERROR | E_RECOVERABLE_ERROR ) ); // phpcs:ignore
 }
+stlh_quiet_log();
+add_action( 'init', 'stlh_quiet_log', PHP_INT_MIN );
+add_action( 'wp_loaded', 'stlh_quiet_log', PHP_INT_MAX );
 
 function stlh_co_is_submit(): bool {
 	return 'checkout' === ( $_GET['wc-ajax'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification
@@ -62,10 +69,8 @@ add_action( 'init', static function (): void {
 	}
 	$log  = [ 'id' => wp_generate_password( 8, false ), 'at' => gmdate( 'c' ), 'admin' => current_user_can( 'manage_options' ), 'warn' => 0, 'warn_bytes' => 0 ];
 	$prev = set_error_handler( static function ( $no, $str, $file = '', $line = 0 ) use ( &$log, &$prev ) {
-		if ( error_reporting() & $no ) {
-			++$log['warn'];
-			$log['warn_bytes'] += strlen( $str . $file ) + 60;
-		}
+		++$log['warn'];
+		$log['warn_bytes'] += strlen( $str . $file ) + 60;
 		return is_callable( $prev ) ? $prev( $no, $str, $file, $line ) : false;
 	} );
 	if ( false !== stripos( (string) ( $_SERVER['SERVER_SOFTWARE'] ?? '' ), 'nginx' ) ) {

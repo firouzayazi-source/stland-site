@@ -50,6 +50,8 @@ function stlh_checkout_probe( WP_REST_Request $req ): array {
 		restore_error_handler();
 		$f               = (string) ini_get( 'error_log' );
 		$out['writable'] = '' !== $f && @is_writable( $f ); // phpcs:ignore
+		$out['own']      = stlh_php_log_file() === $f;
+		$out['level']    = error_reporting(); // phpcs:ignore
 		for ( $i = (int) ceil( min( 12000, (int) $req->get_param( 'warn' ) ) / 200 ); $i > 0; $i-- ) {
 			$m = 'stlh probe ' . str_repeat( 'w', 160 );
 			'raw' === $req->get_param( 'via' ) ? error_log( $m ) : trigger_error( $m, E_USER_WARNING ); // phpcs:ignore
