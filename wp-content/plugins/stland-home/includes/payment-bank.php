@@ -107,7 +107,8 @@ function stlh_bank_failed_box( WC_Order $order ): string {
 add_action( 'before_woocommerce_pay', static function (): void {
 	$id    = absint( get_query_var( 'order-pay' ) );
 	$order = $id ? wc_get_order( $id ) : null;
-	if ( $order instanceof WC_Order ) {
+	// در راهِ رفتن به درگاه (بی `pay_for_order`) هنوز چیزی ناموفق نشده (صاحب فروشگاه، ۷ دی ۱۴۰۵، سفارشِ ۴۵۷۲۴)
+	if ( $order instanceof WC_Order && ( isset( $_GET['pay_for_order'] ) || $order->has_status( 'failed' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 		echo stlh_bank_failed_box( $order ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside
 	}
 } );
@@ -175,7 +176,7 @@ add_action( 'woocommerce_receipt_WC_Sep_Payment_Gateway', static function ( $ord
 			. '<br><a class="button" style="margin-top:10px;display:inline-block" href="' . esc_url( $order->get_checkout_payment_url() ) . '">' . esc_html( stlh_label( 'pay_failed_btn' ) ) . '</a></div>'
 			. '<script>setTimeout(function(){var e=document.getElementById("stlh-pay-slow");if(e)e.style.display="block"},8000);</script>'
 		: '';
-	echo '<div dir="rtl" style="text-align:right;direction:rtl;max-width:640px;margin:16px auto;padding:18px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;font-size:15px;line-height:1.9">'
+	echo '<div class="stlh-pay-go" dir="rtl" style="text-align:right;direction:rtl;max-width:640px;margin:16px auto;padding:18px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;font-size:15px;line-height:1.9">'
 		. '<strong>' . esc_html( stlh_label( 'pay_redirecting' ) ) . '</strong>' . $alt . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above
 }, 5 );
 

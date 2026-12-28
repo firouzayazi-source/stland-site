@@ -10,12 +10,34 @@
  *  ۲) نشانیِ مرحله‌ی بعد در نشستِ همان مشتری می‌ماند؛ اگر جواب خراب رسید، مرورگر همان را می‌گیرد و می‌رود — نه سفارشِ دوم.
  *  ۳) اندازه‌ی سرآیند و سلامتِ جواب ثبت می‌شود (`stlh_co_reply`، بی نام، رمز یا نشانیِ مشتری).
  *
- * سفارش‌های ۴۵۷۲۲ و ۴۵۷۲۳ نشان دادند سرآیند کوتاه بود (۸۴۶ و ۱۴۴۳ بایت) و باز خطا آمد؛ پس بندِ ۱ علت نبود، بندِ ۲ مشتری را جلو برد. هشدارهای PHP هم علت نبودند
- * (`error_log`ِ سرور فایل است و ۱۲ کیلوبایت هشدار جواب را خراب نکرد).
+ * علت (سفارشِ ۴۵۷۲۴، گزارشِ خودِ مرورگر): Nginx با ۵۰۲ جواب داد با اینکه PHP جوابِ سالم فرستاده بود. فایلِ خطای PHP برای سایت نوشتنی نیست،
+ * پس هشدارها از همان راهِ جواب (stderr) به Nginx می‌روند؛ ۲۳ هشدار (~۴٫۰ کیلوبایت) که سرآیند را روی مرزِ بافرِ ۴ کیلوبایتی ببرد = ۵۰۲.
  */
 defined( 'ABSPATH' ) || exit;
 
 const STLH_CO_RESUME_TTL = 180;
+
+function stlh_php_log_file(): string {
+	return rtrim( sys_get_temp_dir(), '/' ) . '/stlh-php-' . substr( md5( ABSPATH ), 0, 10 ) . '.log';
+}
+
+/* هشدار و یادداشتِ PHP به فایلِ خودمان (بیرون از ریشه‌ی سایت، خواندن: `disk?errors=1`)، فقط وقتی فایلِ سرور نوشتنی نیست. خطای کشنده دست نمی‌خورد. */
+$stlh_srv_log = (string) ini_get( 'error_log' );
+if ( 'cli' !== PHP_SAPI && ( '' === $stlh_srv_log || ! @is_writable( $stlh_srv_log ) ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
+	$stlh_prev = set_error_handler( static function ( $no, $str, $file = '', $line = 0 ) use ( &$stlh_prev ) { // phpcs:ignore
+		if ( ! ( error_reporting() & $no ) || ( $no & ( E_USER_ERROR | E_RECOVERABLE_ERROR ) ) ) {
+			return is_callable( $stlh_prev ) ? $stlh_prev( $no, $str, $file, $line ) : false;
+		}
+		static $n = 0;
+		if ( ++$n <= 30 ) {
+			$f    = stlh_php_log_file();
+			$flag = @filesize( $f ) > 2 * 1048576 ? LOCK_EX : FILE_APPEND | LOCK_EX; // phpcs:ignore
+			@file_put_contents( $f, '[' . gmdate( 'c' ) . '] ' . $no . ' ' . mb_substr( (string) $str, 0, 300 ) . ' @ ' . str_replace( ABSPATH, '', (string) $file ) . ':' . $line . "\n", $flag ); // phpcs:ignore
+			@chmod( $f, 0600 ); // phpcs:ignore
+		}
+		return true;
+	} );
+}
 
 function stlh_co_is_submit(): bool {
 	return 'checkout' === ( $_GET['wc-ajax'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification

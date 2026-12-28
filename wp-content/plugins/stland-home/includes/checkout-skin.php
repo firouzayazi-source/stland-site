@@ -151,6 +151,8 @@ const STLH_BUY_TIDY_CSS = <<<'CSS'
 .bk-co .woocommerce-terms-and-conditions-wrapper .form-row label{justify-content:flex-start!important;gap:6px}
 .bk-co .woocommerce-terms-and-conditions-wrapper .required{margin:0!important;position:static!important}
 .bk-co .woocommerce-info a{color:var(--c-a1)!important}
+.stlh-pay-failed{display:block!important;width:auto!important;box-sizing:border-box;margin:12px 0!important;border:1px solid #f1d9a8!important;border-radius:8px!important;background:#fffaf0!important;font-size:13px!important}
+.stlh-pay-failed::before,.stlh-pay-failed::after{display:none!important}
 .bk-scroll-progress-bar{display:none!important}
 .bk-cart-toast span{white-space:normal!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.7}
 @media (max-width:767px){html body #navbar-primary-fixed.modern-header.sticky-header{position:relative!important;top:0!important}
@@ -158,10 +160,14 @@ body .bk-steps{margin-bottom:0!important}
 
 .bk-cart-toast{width:calc(100% - 32px);justify-content:space-between;border-radius:8px!important}
 .woocommerce-order.style_two>img{width:110px!important;height:auto!important}
-.woocommerce-order.style_two ul.woocommerce-order-overview.order_details{display:block!important;margin:16px 0!important;padding:4px 14px!important;border:1px solid #e0e0e6!important;border-radius:12px!important;box-sizing:border-box}
-.woocommerce-order.style_two ul.woocommerce-order-overview.order_details li{display:flex!important;justify-content:space-between;align-items:center;gap:12px;width:100%!important;margin:0!important;padding:10px 0!important;border:0!important;text-align:right!important}
-.woocommerce-order.style_two ul.woocommerce-order-overview.order_details li+li{border-top:1px solid #eef0f4!important}
-.woocommerce-order.style_two ul.woocommerce-order-overview.order_details li strong{text-align:left}}
+:is(.woocommerce-order.style_two ul.woocommerce-order-overview.order_details,body.woocommerce-order-pay .woocommerce ul.order_details){display:block!important;margin:16px 0!important;padding:4px 14px!important;border:1px solid #e0e0e6!important;border-radius:12px!important;box-sizing:border-box}
+:is(.woocommerce-order.style_two ul.woocommerce-order-overview.order_details,body.woocommerce-order-pay .woocommerce ul.order_details) li{display:flex!important;justify-content:space-between;align-items:center;gap:12px;width:100%!important;margin:0!important;padding:10px 0!important;border:0!important;text-align:right!important}
+:is(.woocommerce-order.style_two ul.woocommerce-order-overview.order_details,body.woocommerce-order-pay .woocommerce ul.order_details) li+li{border-top:1px solid #eef0f4!important}
+:is(.woocommerce-order.style_two ul.woocommerce-order-overview.order_details,body.woocommerce-order-pay .woocommerce ul.order_details) li strong{text-align:left}
+body.woocommerce-order-pay .woocommerce{padding:0 14px 90px!important;border:0!important;display:block!important;box-sizing:border-box}
+body.woocommerce-order-pay .woocommerce ul.order_details{max-width:none!important}
+body.woocommerce-order-pay .woocommerce ul.order_details li::before{display:none!important}
+.stlh-pay-go{margin:12px 0!important;border-radius:12px!important}}
 CSS;
 
 add_action( 'wp_head', static function (): void {
