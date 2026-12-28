@@ -50,6 +50,39 @@ add_action( 'admin_init', static function (): void {
 	}
 } );
 
+function stlh_sep_relay_is_self( string $url ): bool {
+	return '' !== $url && strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ) === strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+}
+
+/** رمزِ در انتظار را امتحان می‌کند و اگر فایلِ تازه جواب داد جایش می‌نشاند؛ برمی‌گرداند: [ تنظیم، پاسخ، توضیح ] */
+function stlh_sep_relay_try( array $o ): array {
+	$note = '';
+	if ( $o['secret_next'] ) {
+		$r = stlh_sep_relay_ping( $o['url'], $o['secret_next'] );
+		// فقط جوابی که از خودِ فایلِ تازه آمده (سرآیندِ واسطه) رمز را عوض می‌کند
+		if ( ! is_wp_error( $r ) && wp_remote_retrieve_header( $r, 'x-relay-ip' ) ) {
+			$o['secret']      = $o['secret_next'];
+			$o['secret_next'] = '';
+			return [ $o, $r, 'فایلِ تازه جواب داد و رمز عوض شد. ' ];
+		}
+		$note = 'فایلِ تازه هنوز روی هاست نیست؛ رمزِ قبلی ماند. ';
+	}
+	return [ $o, stlh_sep_relay_ping( $o['url'], $o['secret'] ), $note ];
+}
+
+/* یک بار: برگرداندنِ نشانیِ واسطه از نشانیِ خودِ سایت به هاستِ ایران و پذیرفتنِ فایلِ تازه اگر بارگذاری شده */
+add_action( 'init', static function (): void {
+	if ( wp_doing_ajax() || get_option( 'stlh_sep_relay_fix' ) || ! stlh_sep_relay_is_self( stlh_sep_relay()['url'] ) ) {
+		return;
+	}
+	update_option( 'stlh_sep_relay_fix', time(), false );
+	$o        = stlh_sep_relay();
+	$o['url'] = 'https://relay.stland.ir/sep-relay/index.php';
+	[ $o ]    = stlh_sep_relay_try( $o );
+	update_option( 'stlh_sep_relay', $o, false );
+	stlh_sep_env_sync();
+}, 20 );
+
 add_action( 'admin_menu', static function (): void {
 	add_submenu_page( 'stland-hub', 'واسطه‌ی سامان', 'واسطه‌ی سامان', 'manage_options', 'stlh-sep-relay', 'stlh_sep_relay_page' );
 }, 20 );
@@ -74,20 +107,13 @@ add_action( 'admin_post_stlh_sep_relay', static function (): void {
 	$o['url'] = esc_url_raw( trim( (string) wp_unslash( $_POST['url'] ?? '' ) ), [ 'https' ] );
 	$r        = null;
 	$note     = '';
+	if ( stlh_sep_relay_is_self( $o['url'] ) ) { // ۷ دی ۱۴۰۵: نشانیِ خودِ سایت ذخیره شد و درگاه از کار افتاد
+		$o['url'] = stlh_sep_relay()['url'];
+		$note     = 'نشانیِ خودِ سایت واسطه نیست؛ نشانیِ قبلی ماند. ';
+	}
 	if ( isset( $_POST['test'] ) && $o['url'] ) {
-		if ( $o['secret_next'] ) {
-			$r = stlh_sep_relay_ping( $o['url'], $o['secret_next'] );
-			// فقط جوابی که از خودِ فایلِ تازه آمده (سرآیندِ واسطه) رمز را عوض می‌کند
-			if ( ! is_wp_error( $r ) && wp_remote_retrieve_header( $r, 'x-relay-ip' ) ) {
-				$o['secret']      = $o['secret_next'];
-				$o['secret_next'] = '';
-				$note             = 'فایلِ تازه جواب داد و رمز عوض شد. ';
-			} else {
-				$r    = null;
-				$note = 'فایلِ تازه هنوز روی هاست نیست؛ رمزِ قبلی ماند. ';
-			}
-		}
-		$r = $r ?? stlh_sep_relay_ping( $o['url'], $o['secret'] );
+		[ $o, $r, $n ] = stlh_sep_relay_try( $o );
+		$note         .= $n;
 	}
 	update_option( 'stlh_sep_relay', $o, false );
 	$msg  = 'saved';

@@ -153,6 +153,9 @@ const STLH_BUY_TIDY_CSS = <<<'CSS'
 .bk-co .woocommerce-info a{color:var(--c-a1)!important}
 .stlh-pay-failed{display:block!important;width:auto!important;box-sizing:border-box;margin:12px 0!important;border:1px solid #f1d9a8!important;border-radius:8px!important;background:#fffaf0!important;font-size:13px!important}
 .stlh-pay-failed::before,.stlh-pay-failed::after{display:none!important}
+.stlh-pay-failed{float:none!important;clear:both!important;height:auto!important;overflow:hidden!important}
+.stlh-pay-failed a.button{position:static!important;float:none!important;display:flex!important;justify-content:center;align-items:center;width:100%!important;height:auto!important;margin:12px 0 0!important;padding:11px 14px!important;box-sizing:border-box;color:#fff!important;transform:none!important}
+.stlh-pay-failed a.button::before,.stlh-pay-failed a.button::after{display:none!important}
 .bk-scroll-progress-bar{display:none!important}
 .bk-cart-toast span{white-space:normal!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.7}
 @media (max-width:767px){html body #navbar-primary-fixed.modern-header.sticky-header{position:relative!important;top:0!important}
