@@ -2,7 +2,7 @@
 /**
  * برگه‌ی «تماس با ما» (۱۰ دی ۱۴۰۵، صاحب فروشگاه: «حالت گرافیکی ندارد، نقشه‌ی زنده‌ی گوگل هم پایینش بیاید، به سرعت صدمه نزند»).
  * نشانی، تلفن و ساعت از `stlh_store_facts()`؛ متنِ ذخیره‌شده‌ی برگه دست نمی‌خورد، فقط نمایش عوض می‌شود.
- * نقشه بعد از بارِ کاملِ صفحه و فقط وقتی به آن نزدیک شوند ساخته می‌شود.
+ * نقشه کمی بعد از نمایشِ صفحه و فقط وقتی به آن نزدیک شوند ساخته می‌شود.
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -68,7 +68,8 @@ function stlh_contact_html(): string {
 		. '<script data-no-optimize="1">(function(){var b=document.getElementById("stlh-ct-map");if(!b)return;'
 		. 'function load(){if(b.querySelector("iframe"))return;var f=document.createElement("iframe");f.src=b.dataset.src;f.title=b.dataset.title;f.loading="lazy";f.referrerPolicy="no-referrer-when-downgrade";f.allowFullscreen=true;b.appendChild(f)}'
 		. 'function go(){if(!("IntersectionObserver" in window))return load();var o=new IntersectionObserver(function(e){if(e[0].isIntersecting){o.disconnect();load()}},{rootMargin:"300px"});o.observe(b)}'
-		. 'document.readyState==="complete"?go():addEventListener("load",go)})();</script>';
+		// منتظرِ `load`ِ کلِ صفحه نمی‌ماند: یک فایلِ گیرکرده روی گوشی نقشه را هیچ‌وقت نمی‌آورد (۱۱ دی ۱۴۰۵)
+		. 'setTimeout(go,800)})();</script>';
 }
 
 add_filter( 'the_content', static function ( $content ) {
