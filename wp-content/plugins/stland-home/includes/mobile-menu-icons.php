@@ -203,6 +203,8 @@ function stlh_mm_icons_css(): string {
 		. '}'
 		. $m . ' .bk-mm-panel:not(#bk-mm-root) .bk-mm-link::after{content:"";position:absolute;right:18.5px;top:50%;transform:translateY(-50%);width:21px;height:21px;background:#fff;-webkit-mask:var(--ic,' . stlh_mm_mask( 'tag' ) . ') center/contain no-repeat;mask:var(--ic,' . stlh_mm_mask( 'tag' ) . ') center/contain no-repeat}'
 		. $m . ' .bk-mm-panel:not(#bk-mm-root) .bk-mm-link{position:relative;min-height:56px}'
+		// گروهِ سطحِ دوم خودش کاشی دارد؛ کاشیِ زیرمنو رویش دوتا می‌شد
+		. $m . ' .bk-mm-panel:not(#bk-mm-root) .bk-mm-link:has(>.bk-mm-ico)::before,' . $m . ' .bk-mm-panel:not(#bk-mm-root) .bk-mm-link:has(>.bk-mm-ico)::after{display:none!important}'
 		. $m . ' .bk-mm-panel:not(#bk-mm-root) .bk-mm-list>li+li::before{right:60px}';
 	foreach ( stlh_mm_icon_rules() as [ $sel, $key, $c1 ] ) {
 		$ico  = $m . ' ' . $sel . ' .bk-mm-ico';
