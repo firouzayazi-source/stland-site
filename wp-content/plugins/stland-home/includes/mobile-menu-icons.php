@@ -51,7 +51,7 @@ function stlh_mm_icon_rules(): array {
  */
 function stlh_mm_groups(): array {
 	$menu = stlh_menu_main_id();
-	$tops = [];
+	$all  = [];
 	$kids = [];
 	foreach ( $menu ? (array) wp_get_nav_menu_items( $menu ) : [] as $it ) {
 		if ( ! is_object( $it ) ) {
@@ -59,15 +59,14 @@ function stlh_mm_groups(): array {
 		}
 		if ( (int) $it->menu_item_parent ) {
 			$kids[ (int) $it->menu_item_parent ] ??= (string) $it->url;
-		} else {
-			$tops[ (int) $it->ID ] = $it;
 		}
+		$all[ (int) $it->ID ] = $it; // گروه‌های سطحِ دوم هم (زیرِ «دسته‌بندی کالاها»)
 	}
 	$out = [];
-	foreach ( array_intersect_key( $tops, $kids ) as $id => $it ) {
+	foreach ( array_intersect_key( $all, $kids ) as $id => $it ) {
 		$name = (string) $it->title;
-		$key  = defined( 'STLH_LM_TOOLS' ) && STLH_LM_TOOLS === $id ? 'gift' : ( str_contains( $name, 'آیفون' ) ? 'phone' : ( str_contains( $name, 'لوازم' ) ? 'headphones' : stlh_cat_icon_key( '', $name ) ) );
-		$col  = [ 'gift' => '#ea580c', 'phone' => '#0f766e' ][ $key ] ?? stlh_cat_palette( $key )[0];
+		$key  = defined( 'STLH_LM_CATS' ) && STLH_LM_CATS === $id ? 'grid' : ( defined( 'STLH_LM_TOOLS' ) && STLH_LM_TOOLS === $id ? 'gift' : ( str_contains( $name, 'آیفون' ) ? 'phone' : ( str_contains( $name, 'لوازم' ) ? 'headphones' : stlh_cat_icon_key( '', $name ) ) ) );
+		$col  = [ 'grid' => '#1d4ed8', 'gift' => '#ea580c', 'phone' => '#0f766e' ][ $key ] ?? stlh_cat_palette( $key )[0];
 		$out[] = [ $id, $key, $col, $kids[ $id ] ];
 	}
 	return $out;
@@ -85,7 +84,7 @@ function stlh_mm_top_cat_rules(): array {
 	}
 	$out = [];
 	foreach ( (array) wp_get_nav_menu_items( $menu ) as $it ) {
-		if ( ! is_object( $it ) || (int) $it->menu_item_parent || 'taxonomy' !== $it->type || 'product_cat' !== $it->object ) {
+		if ( ! is_object( $it ) || ( (int) $it->menu_item_parent && ( ! defined( 'STLH_LM_CATS' ) || STLH_LM_CATS !== (int) $it->menu_item_parent ) ) || 'taxonomy' !== $it->type || 'product_cat' !== $it->object ) {
 			continue;
 		}
 		$t = get_term( (int) $it->object_id, 'product_cat' );

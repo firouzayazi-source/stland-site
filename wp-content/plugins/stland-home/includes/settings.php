@@ -95,7 +95,7 @@ function stlh_sanitize( mixed $in ): array {
 			'banner_link' === $k                                                                         => esc_url_raw( (string) $v ),
 			in_array( $k, [ 'categories', 'product_rows', 'faq', 'address', 'trust', 'card_badges', 'opening_hours', 'store_facts', 'payment_methods' ], true ) => sanitize_textarea_field( (string) $v ),
 			'order' === $k                                                                               => implode( "\n", array_values( array_intersect( array_unique( stlh_lines( sanitize_textarea_field( (string) $v ) ) ), array_keys( stlh_sections() ) ) ) ),
-			in_array( $k, [ 'font_enable', 'font_sitewide', 'takeover', 'speed_diet', 'warm', 'page_cache', 'co_skin', 'menu_live', 'menu_live_empty' ], true )            => empty( $in[ $k ] ) ? '' : '1',
+			in_array( $k, [ 'font_enable', 'font_sitewide', 'takeover', 'speed_diet', 'warm', 'page_cache', 'co_skin', 'menu_live', 'menu_live_empty', 'menu_compact' ], true )            => empty( $in[ $k ] ) ? '' : '1',
 			// کلیدهای تازه: نبودن در فرم یعنی «دست نخورده»، نه خاموش
 			in_array( $k, [ 'cta_on', 'cta_arrow', 'notice_on' ], true )                                 => in_array( (string) $v, [ '', '0' ], true ) ? '' : '1',
 			in_array( $k, [ 'cta_link', 'notice_link' ], true )                                          => esc_url_raw( (string) $v ),

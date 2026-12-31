@@ -368,6 +368,9 @@ add_filter( 'wp_get_nav_menu_items', static function ( $items, $menu, $args ) {
 		try {
 			$all          = (array) wp_get_nav_menu_items( $mid );
 			$full[ $mid ] = stlh_live_menu_apply( $all, stlh_live_cat_tree(), function_exists( 'stlh_ipt_menu_tools' ) ? stlh_ipt_menu_tools() : [], function_exists( 'stlh_soft_menu_url' ) ? stlh_soft_menu_url() : '' );
+			if ( function_exists( 'stlh_menu_compact' ) ) {
+				$full[ $mid ] = stlh_menu_compact( $full[ $mid ] );
+			}
 		} finally {
 			$busy = false;
 		}
@@ -391,7 +394,7 @@ function stlh_live_menu_signature(): string {
 			}
 		}
 	}
-	return md5( (string) wp_json_encode( [ $shown, stlh_live_menu_on() ] ) );
+	return md5( (string) wp_json_encode( [ $shown, stlh_live_menu_on(), stlh_opt( 'menu_compact' ) ] ) );
 }
 
 /*

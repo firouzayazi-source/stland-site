@@ -330,6 +330,7 @@ function stlh_settings_page(): void {
 						stlh_row_tree( array_map( 'intval', (array) $o['hide_cats'] ), (array) $o['cat_names'], (array) $o['cat_split'] );
 						stlh_card_close();
 						stlh_card_open( 'منوی بالای سایت' );
+						stlh_row_check( 'منوی جمع‌وجور', 'menu_compact', (string) $o['menu_compact'], 'دسته‌ها زیرِ «دسته‌بندی کالاها»', 'خاموش = همه‌ی گروه‌ها دوباره در خودِ نوارِ منو' );
 						stlh_row_check( 'منوی خودکار', 'menu_live', (string) $o['menu_live'], 'زیرمنوی دسته‌ها خودکار از درختِ دسته‌ها', 'هر دسته‌ی تازه، تغییرِ نام یا ترتیب در حسابداری خودش در منوی رایانه و گوشی می‌نشیند؛ فقط دسته‌های دارای محصول، و نه آن‌هایی که بالا «پنهان» شده‌اند. خاموش: همان فهرستِ ثابتِ «نمایش ← فهرست‌ها».' );
 						stlh_row_check( 'دسته‌های خالی', 'menu_live_empty', (string) $o['menu_live_empty'], 'دسته‌ی بی محصول هم در منو بیاید' );
 						stlh_card_close();
