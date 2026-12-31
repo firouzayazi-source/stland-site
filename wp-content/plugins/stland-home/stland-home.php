@@ -52,6 +52,7 @@ require_once STLH_DIR . 'includes/checkout-probe.php';
 require_once STLH_DIR . 'includes/checkout-reply.php';
 require_once STLH_DIR . 'includes/sep-relay.php';
 require_once STLH_DIR . 'includes/contact-page.php';
+require_once STLH_DIR . 'includes/sep-guard.php';
 require_once STLH_DIR . 'includes/mail.php';
 require_once STLH_DIR . 'includes/checkout-skin.php';
 require_once STLH_DIR . 'includes/payment-guards.php';
