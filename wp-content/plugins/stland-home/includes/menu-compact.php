@@ -118,14 +118,18 @@ add_action( 'wp_footer', static function (): void {
 		return;
 	}
 	$a = 'li.stlh-cats-li';
+	// قاعده‌های رنگِ منوی قالب سنگین‌ترند (نوشته‌ی پنل سفید روی سفید می‌شد)، پس با همان زنجیره
+	$m = 'html body .main-menu-div .bk_menu>.bakala>ul>li.stlh-cats-li>div.stlh-mega';
 	echo '<style id="stlh-mega-css">html body .main-menu-div{position:relative}html body .main-menu-div .bk_menu>.bakala>ul>' . $a . '{position:static!important}'
 		. 'html body .main-menu-div .bk_menu>.bakala>ul>' . $a . '>.bakala-tab-menu-items{display:none!important}'
-		. '.stlh-mega{position:absolute;top:100%;right:0;z-index:999;display:flex;gap:8px;padding:16px;background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 22px 50px -20px rgb(15 23 42 / .35);direction:rtl;text-align:right;visibility:hidden;opacity:0;transition:opacity .15s,visibility .15s}'
-		. $a . ':hover>.stlh-mega,' . $a . ':focus-within>.stlh-mega{visibility:visible;opacity:1}'
-		. '.stlh-mega__col{width:200px}.stlh-mega a{display:block;padding:8px 10px;border-radius:10px;font-size:13.5px;line-height:1.8;color:#334155!important;white-space:nowrap}'
-		. '.stlh-mega a:hover,.stlh-mega a:focus-visible{background:#f1f5f9;color:var(--c)!important}'
-		. '.stlh-mega a.stlh-mega__h{display:flex;align-items:center;gap:10px;margin-bottom:6px;border-bottom:1px solid #f1f5f9;border-radius:0;padding-bottom:12px;color:#0f172a!important;font-size:14.5px}'
-		. '.stlh-mega__h i{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:var(--c);color:#fff}.stlh-mega__h svg{width:21px;height:21px}</style>'
+		. $m . '{position:absolute;top:100%;right:0;z-index:999;display:flex;gap:8px;padding:16px;background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 22px 50px -20px rgb(15 23 42 / .35);direction:rtl;text-align:right;visibility:hidden;opacity:0;transition:opacity .15s,visibility .15s}'
+		. 'html body .main-menu-div .bk_menu>.bakala>ul>' . $a . ':hover>div.stlh-mega,html body .main-menu-div .bk_menu>.bakala>ul>' . $a . ':focus-within>div.stlh-mega{visibility:visible;opacity:1}'
+		. $m . ' .stlh-mega__col{width:200px}' . $m . ' a{display:block;padding:8px 10px;border-radius:10px;font-size:13.5px;line-height:1.8;color:#334155!important;white-space:nowrap;text-decoration:none}'
+		. $m . ' a:hover,' . $m . ' a:focus-visible{background:#f1f5f9;color:var(--c)!important}'
+		. $m . ' a.stlh-mega__h{display:flex;align-items:center;gap:10px;margin-bottom:6px;border-bottom:1px solid #f1f5f9;border-radius:0;padding-bottom:12px}'
+		. $m . ' a.stlh-mega__h b{color:#0f172a;font-size:14.5px}'
+		. $m . ' .stlh-mega__h i{display:flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border-radius:12px;background:var(--c);color:#fff}' . $m . ' .stlh-mega__h svg{width:21px!important;height:21px!important;color:#fff}'
+		. 'html body .main-menu-div .bk_menu>.bakala>ul>li>.title>a[href="' . STLH_CATS_URL . '"]{--ic:' . stlh_mm_mask( 'grid' ) . '!important}</style>'
 		. '<template id="stlh-mega-t"><div class="stlh-mega">' . $cols . '</div></template>' // phpcs:ignore — تکه‌ها escape شده‌اند
 		. '<script data-no-optimize="1">(function(){var t=document.getElementById("stlh-mega-t");document.querySelectorAll(\'.main-menu-div a[href="' . STLH_CATS_URL . '"]\').forEach(function(a){var li=a.closest("li");if(!li||!t)return;li.classList.add("stlh-cats-li");li.appendChild(t.content.cloneNode(true));a.addEventListener("click",function(e){e.preventDefault()})})})();</script>';
 }, 20 );
