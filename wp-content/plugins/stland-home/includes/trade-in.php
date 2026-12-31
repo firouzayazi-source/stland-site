@@ -13,7 +13,8 @@
  * را انتخاب می‌کند، شهر اجباری است، و خلاصه هر مشخصه را یک خط با برچسبِ کوتاه می‌نویسد (`stlh_tradein_lines`)؛ نامه
  * جدولِ راست‌به‌چپ است.
  *
- * ⛔ هرزنامه: فیلدِ پنهان (`website`) و سقفِ ۵ درخواست در ساعت برای هر آی‌پی. صفحه در حافظه‌ی موقت می‌ماند و فرم به
+ * ⛔ هرزنامه: فیلدِ پنهان (`website`) و سقفِ ۳۰ درخواست در ساعت برای هر آی‌پی (اینترنتِ موبایل یک آی‌پی را بینِ خیلی‌ها
+ * مشترک می‌کند و سقفِ ۵ مشتریِ واقعی را رد می‌کرد — ۱۰ دی ۱۴۰۵). صفحه در حافظه‌ی موقت می‌ماند و فرم به
  * `admin-post.php` می‌رود، پس کد امنیتیِ یک‌بارمصرفِ وردپرس (که در صفحه‌ی ذخیره‌شده کهنه می‌شد) به کار نمی‌آید.
  */
 
@@ -89,10 +90,15 @@ add_shortcode( 'stl_trade_in', static function (): string {
 	$ok = isset( $_GET['ok'], $_GET['k'] ) ? (int) $_GET['ok'] : 0;
 	if ( $ok && hash_equals( stlh_tradein_key( $ok ), (string) $_GET['k'] ) && STLH_TRADEIN_PT === get_post_type( $ok ) ) {
 		$msg = stlh_label( 'tradein_msg', [ '{نوع}' => stlh_tradein_kind( $ok ), '{شماره}' => stlh_fa( $ok ), '{خلاصه}' => stlh_tradein_summary( $ok ) ] );
+		// واتس‌اپ یک بار خودش باز می‌شود (خیلی‌ها دکمه را نمی‌زدند)؛ «ارسال» با خودِ مشتری است
 		return '<div class="stlh-ti"><p class="stlh-ti__done">' . esc_html( stlh_label( 'tradein_done' ) ) . '</p>'
-			. '<a class="stlh-ti__wa" href="' . esc_url( stlh_wa_link( $msg ) ) . '" target="_blank" rel="noopener">' . esc_html( stlh_label( 'ask_whatsapp' ) ) . '</a></div>';
+			. '<a class="stlh-ti__wa" id="stlh-ti-wa" href="' . esc_url( stlh_wa_link( $msg ) ) . '" rel="noopener">' . esc_html( stlh_label( 'tradein_wa' ) ) . '</a></div>'
+			. '<script data-no-optimize="1" data-no-defer="1">try{sessionStorage.removeItem("stlh_ti");var k="stlh_ti_wa_' . $ok . '";if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,"1");setTimeout(function(){location.href=document.getElementById("stlh-ti-wa").href},1500)}}catch(e){}</script>';
 	}
-	$err   = isset( $_GET['err'] ) ? '<p class="stlh-ti__err">' . esc_html( 'many' === $_GET['err'] ? 'درخواست‌های زیادی از این دستگاه رسیده؛ کمی بعد دوباره امتحان کنید یا تماس بگیرید.' : 'لطفاً مدل، شهر، نام و شماره‌ی تماس را کامل بنویسید.' ) . '</p>' : '';
+	$err   = isset( $_GET['err'] ) ? '<p class="stlh-ti__err">' . esc_html( 'many' === $_GET['err'] ? 'درخواست ثبت نشد: از این اینترنت درخواست‌های زیادی رسیده. مشخصات را در واتس‌اپ بفرستید.' : 'لطفاً مدل، شهر، نام و شماره‌ی تماس را کامل بنویسید.' ) . '</p>' : '';
+	if ( isset( $_GET['err'] ) && 'many' === $_GET['err'] ) {
+		$err .= '<p><a class="stlh-ti__wa" href="' . esc_url( stlh_wa_link( stlh_label( 'tradein_title' ) ) ) . '" target="_blank" rel="noopener">' . esc_html( stlh_label( 'ask_whatsapp' ) ) . '</a></p>';
+	}
 	$kinds = '';
 	foreach ( STLH_TRADEIN_KINDS as $k => $label ) {
 		$kinds .= '<label><input type="radio" name="kind" value="' . esc_attr( $k ) . '"' . ( 'trade' === $k ? ' checked' : '' ) . '><span>' . esc_html( $label ) . '</span></label>';
@@ -111,8 +117,15 @@ add_shortcode( 'stl_trade_in', static function (): string {
 		. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
 		. '<input type="hidden" name="action" value="stlh_tradein">'
 		. '<input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="stlh-ti__hp" aria-hidden="true">'
-		. $rows . '<button type="submit">ثبتِ درخواست</button></form></div>';
+		. $rows . '<button type="submit">ثبتِ درخواست</button></form></div>'
+		// نوشته‌ها بعد از خطا یا قطعِ اینترنت نپرند (فقط در همین زبانه‌ی مرورگرِ خودِ مشتری)
+		. '<script data-no-optimize="1" data-no-defer="1">(function(){var f=document.querySelector(".stlh-ti form");if(!f)return;try{var d=JSON.parse(sessionStorage.getItem("stlh_ti")||"{}");for(var n in d){var el=f.elements[n];if(el&&d[n]&&!("want"===n&&location.search.indexOf("want=")>-1))el.value=d[n]}}catch(e){}f.addEventListener("input",function(){var o={};new FormData(f).forEach(function(v,n){if("action"!==n&&"website"!==n)o[n]=v});try{sessionStorage.setItem("stlh_ti",JSON.stringify(o))}catch(e){}})})();</script>';
 } );
+
+/** رقمِ فارسی و عربی (صفحه‌کلیدِ بعضی گوشی‌ها) به لاتین — رقمِ عربی قبلاً «شماره‌ی ناقص» حساب می‌شد */
+function stlh_tradein_digits( string $v ): string {
+	return strtr( $v, [ '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9', '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9' ] );
+}
 
 function stlh_tradein_key( int $id ): string {
 	return substr( wp_hash( 'stlh_tradein|' . $id ), 0, 12 );
@@ -170,7 +183,7 @@ function stlh_tradein_submit(): void {
 	$ip   = preg_replace( '/[^0-9a-f:.]/i', '', (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) );
 	$rate = 'stlh_ti_' . md5( $ip );
 	$n    = (int) get_transient( $rate );
-	if ( $n >= 5 ) {
+	if ( $n >= 30 ) {
 		wp_safe_redirect( add_query_arg( 'err', 'many', $back ) );
 		exit;
 	}
@@ -178,7 +191,8 @@ function stlh_tradein_submit(): void {
 	foreach ( STLH_TRADEIN_FIELDS as $key => $def ) {
 		$v[ $key ] = mb_substr( sanitize_textarea_field( wp_unslash( (string) ( $_POST[ $key ] ?? '' ) ) ), 0, 'state' === $key ? 500 : 80 );
 	}
-	if ( '' === $v['model'] || '' === $v['city'] || '' === $v['name'] || strlen( preg_replace( '/\D/', '', strtr( $v['phone'], array_flip( [ '0' => '۰', '1' => '۱', '2' => '۲', '3' => '۳', '4' => '۴', '5' => '۵', '6' => '۶', '7' => '۷', '8' => '۸', '9' => '۹' ] ) ) ) ) < 10 ) {
+	$v['phone'] = stlh_tradein_digits( $v['phone'] );
+	if ( '' === $v['model'] || '' === $v['city'] || '' === $v['name'] || strlen( preg_replace( '/\D/', '', $v['phone'] ) ) < 10 ) {
 		wp_safe_redirect( add_query_arg( 'err', 'fields', $back ) );
 		exit;
 	}
@@ -188,13 +202,12 @@ function stlh_tradein_submit(): void {
 		'post_status'  => 'private',
 		'post_title'   => STLH_TRADEIN_KINDS[ $v['kind'] ] . ': ' . $v['model'] . ' — ' . $v['name'] . '، ' . $v['city'] . ' (' . $v['phone'] . ')',
 		'post_content' => '',
+		// متاها همراهِ خودِ درج: Novo هیچ‌وقت درخواستِ نیمه‌کاره (بی نام و شماره) نمی‌خواند
+		'meta_input'   => array_combine( array_map( static fn( $k ) => 'stlh_' . $k, array_keys( $v ) ), array_values( $v ) ),
 	] );
 	if ( ! $id || is_wp_error( $id ) ) {
 		wp_safe_redirect( add_query_arg( 'err', 'fields', $back ) );
 		exit;
-	}
-	foreach ( $v as $key => $val ) {
-		update_post_meta( $id, 'stlh_' . $key, $val );
 	}
 	$table = stlh_tradein_table( $id );
 	wp_update_post( [ 'ID' => $id, 'post_content' => $table ] );
@@ -256,8 +269,8 @@ add_action( 'wp_head', static function (): void {
 } );
 
 // برگه‌ها با به‌روزرسانی پاک نمی‌شوند (`cache-tune.php`)؛ پس با هر تغییرِ سبکِ این صفحه، `STLH_TRADEIN_CSS_REV` یکی بالا
-// می‌رود تا همین صفحه یک بار دوباره ساخته شود (۱.۶۵.۰: پنهان‌کردنِ درست؛ ۱.۶۶.۰: فاصله از لبه‌ی گوشی؛ ۱.۶۸.۰: فروش یا معاوضه)
-const STLH_TRADEIN_CSS_REV = 3;
+// می‌رود تا همین صفحه یک بار دوباره ساخته شود (۱.۶۵.۰: پنهان‌کردنِ درست؛ ۱.۶۶.۰: فاصله از لبه‌ی گوشی؛ ۱.۶۸.۰: فروش یا معاوضه؛ بعدی: نگه‌داشتنِ نوشته‌های فرم)
+const STLH_TRADEIN_CSS_REV = 4;
 add_action( 'init', static function (): void {
 	if ( (int) get_option( 'stlh_tradein_css_rev', 0 ) >= STLH_TRADEIN_CSS_REV || ! defined( 'LSCWP_V' ) ) {
 		return;

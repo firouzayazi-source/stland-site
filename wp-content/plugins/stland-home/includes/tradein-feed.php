@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
 const STLH_TRADEIN_STATUSES = [
 	'new'       => 'تازه',
 	'seen'      => 'دیده شد',
-	'contacted' => 'تماس گرفته شد',
+	'contacted' => 'جواب داده شد',
 	'done'      => 'انجام شد',
 	'rejected'  => 'رد شد',
 ];
