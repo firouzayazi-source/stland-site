@@ -55,6 +55,11 @@ function stlh_catalog_polish_css(): string {
 		// دکمه‌ی سبد گوشه‌ی پایینِ کارت، بیرون از جریان، تا با خطِ مشخصات پایین نیفتد
 		. 'li.instock .products-list article>[data-type=info]{position:relative!important;min-height:160px}li.instock .products-list .product-pricing-info,li.instock .products-list .loop-add-to-cart{position:static!important}body.rtl ul.products li.product.instock .product-box-inner .products-list article .loop-add-to-cart>a.button.button{position:absolute!important;inset:auto auto 20px 12px!important;margin:0!important}body.rtl ul.products li.product.instock .products-list article .product-pricing-info{padding-left:62px!important}}'
 		// فروخته‌شده‌ها
+		// کارت ارتفاعِ ثابت دارد و قرصِ «فروخته شد»ِ قالب زیرِ قیمت بریده می‌شد (۱۰ دی ۱۴۰۵، سه نما سنجیده شد) ⇒ نشان روی گوشه‌ی عکس
+		. 'ul.products li.outofstock{position:relative}ul.products li.outofstock .out_stock,ul.products li.outofstock .product-pricing-info .red-text{display:none!important}'
+		. 'ul.products li.outofstock::after{content:"' . addcslashes( wp_strip_all_tags( stlh_label( 'sold' ) ), '"\\' ) . '";position:absolute;top:10px;right:10px;z-index:3;padding:4px 12px;border-radius:999px;background:#475569;color:#fff;font-size:11.5px;font-weight:700;line-height:1.8;pointer-events:none}'
+		. 'ul.products li.outofstock img{filter:grayscale(1);opacity:.65}'
+		. 'ul.products li.outofstock .woocommerce-Price-amount,ul.products li.outofstock .woocommerce-Price-amount *{color:#94a3b8!important}'
 		. 'ul.products:not(.stlh-sold-on):has(li.instock) li.outofstock{display:none!important}'
 		. 'ul.products>li.stlh-sold-t{grid-column:1/-1!important;width:100%!important;max-width:100%!important;flex:0 0 100%!important;height:auto!important;min-height:0!important;padding:0!important;margin:10px 0!important;border:0!important;background:none!important;box-shadow:none!important;list-style:none;display:block!important;text-align:center}'
 		. '.stlh-sold-t button{min-height:46px;padding:0 22px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#334155;font:700 14px/1.4 inherit;font-family:inherit;cursor:pointer}'
