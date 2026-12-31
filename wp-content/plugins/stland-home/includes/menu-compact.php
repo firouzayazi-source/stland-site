@@ -1,7 +1,7 @@
 <?php
 /**
  * «دسته‌بندی کالاها» در منوی بالا (۱۱ دی ۱۴۰۵، صاحب فروشگاه با نمونه‌ی دیجی‌کالا: «خیلی شلوغ شده، بیاید توی دسته‌بندی با آیکن»).
- * گروه‌های دسته زیرِ یک مورد می‌روند، «خانه» برداشته می‌شود (لوگو همان کار را می‌کند) و «درباره ما» زیرِ «تماس با ما».
+ * گروه‌های دسته زیرِ یک مورد می‌روند و «خانه» برداشته می‌شود (لوگو همان کار را می‌کند). «درباره ما» و «تماس با ما» جدا می‌مانند (خواستِ صاحب فروشگاه).
  * مثلِ منوی زنده فقط هنگامِ خواندن؛ در منوی وردپرس چیزی نوشته نمی‌شود. کلیدِ `menu_compact` خاموشش می‌کند.
  */
 defined( 'ABSPATH' ) || exit;
@@ -10,31 +10,21 @@ const STLH_LM_CATS = 950000000;
 const STLH_CATS_URL = '#stlh-cats';
 
 /** خالص روی ورودی‌اش — آزمونِ `tests/php/menu-compact.php` */
-function stlh_menu_compact_apply( array $items, string $home, string $contact, string $about, string $title ): array {
+function stlh_menu_compact_apply( array $items, string $home, string $title ): array {
 	$path   = static fn( string $u ): string => rtrim( rawurldecode( (string) parse_url( $u, PHP_URL_PATH ) ), '/' );
 	$is_cat = static fn( object $it ): bool => 'product_cat' === ( $it->object ?? '' );
 	$kids   = [];
 	foreach ( $items as $it ) {
 		$kids[ (int) $it->menu_item_parent ][] = $it;
 	}
-	$cats    = [];
-	$rest    = [];
-	$contact_it = null;
-	$about_it   = null;
+	$cats = [];
+	$rest = [];
 	foreach ( $kids[0] ?? [] as $top ) {
 		$sub  = $kids[ (int) $top->ID ] ?? [];
 		$leaf = ! $sub && ! $is_cat( $top );
 		if ( $is_cat( $top ) || array_filter( $sub, $is_cat ) ) {
 			$cats[] = $top;
-		} elseif ( $leaf && $path( (string) $top->url ) === $path( $home ) ) {
-			continue;
-		} else {
-			if ( $leaf && $path( (string) $top->url ) === $path( $contact ) ) {
-				$contact_it = $top;
-			}
-			if ( $leaf && $path( (string) $top->url ) === $path( $about ) ) {
-				$about_it = $top;
-			}
+		} elseif ( ! ( $leaf && $path( (string) $top->url ) === $path( $home ) ) ) {
 			$rest[] = $top;
 		}
 	}
@@ -52,9 +42,6 @@ function stlh_menu_compact_apply( array $items, string $home, string $contact, s
 	$group->post_title       = $title;
 	$group->url              = STLH_CATS_URL;
 	$group->classes          = [];
-	if ( $contact_it && $about_it ) {
-		$rest = array_values( array_filter( $rest, static fn( $t ) => $t !== $about_it ) );
-	}
 	$out  = [];
 	$emit = static function ( object $it, int $parent ) use ( &$out, &$emit, $kids ): void {
 		$c                   = clone $it;
@@ -70,9 +57,6 @@ function stlh_menu_compact_apply( array $items, string $home, string $contact, s
 	}
 	foreach ( $rest as $t ) {
 		$emit( $t, 0 );
-		if ( $t === $contact_it && $about_it ) {
-			$emit( $about_it, (int) $t->ID );
-		}
 	}
 	foreach ( $out as $i => $it ) {
 		$it->menu_order = $i + 1;
@@ -84,7 +68,7 @@ function stlh_menu_compact( array $items ): array {
 	if ( '1' !== (string) stlh_opt( 'menu_compact' ) ) {
 		return $items;
 	}
-	return stlh_menu_compact_apply( $items, home_url( '/' ), home_url( '/contact/' ), home_url( '/about/' ), stlh_label( 'menu_cats' ) );
+	return stlh_menu_compact_apply( $items, home_url( '/' ), stlh_label( 'menu_cats' ) );
 }
 
 /** پنلِ رایانه: منوی شیشه‌ای سطحِ سوم ندارد، پس ستون‌های دسته را خودمان زیرِ همان مورد می‌نشانیم */
