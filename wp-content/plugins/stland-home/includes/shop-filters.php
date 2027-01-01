@@ -44,6 +44,10 @@ function stlh_filter_options(): array {
 	return $out;
 }
 
+function stlh_filter_first_page( string $url ): string {
+	return (string) preg_replace( '~/page/\d+(?=/|\?|$)~', '', $url );
+}
+
 /** اعمالِ فیلترها روی پرسشِ اصلیِ فروشگاه/دسته */
 add_action( 'woocommerce_product_query', static function ( WP_Query $q ): void {
 	$mq = (array) $q->get( 'meta_query' );
@@ -76,7 +80,8 @@ class STLH_Shop_Filters_Widget extends WP_Widget {
 		if ( $o['n'] < 2 ) {
 			return;
 		}
-		$base = remove_query_arg( [ 'stlf_stock', 'stlf_storage', 'stlf_registry', 'stlf_condition', 'stlf_battery', 'paged' ] );
+		// فیلتر همیشه از صفحه‌ی اول: با `/page/2/` در نشانی، نتیجه‌ی کم‌تعداد ۴۰۴ می‌شد (۱۱ دی ۱۴۰۵)
+		$base = stlh_filter_first_page( remove_query_arg( [ 'stlf_stock', 'stlf_storage', 'stlf_registry', 'stlf_condition', 'stlf_battery', 'paged' ] ) );
 		$keep = '';
 		foreach ( $_GET as $k => $v ) { // سایرِ پارامترها (ترتیب، قیمت) هنگامِ اعمال حفظ شوند
 			if ( 0 === strpos( (string) $k, 'stlf_' ) || is_array( $v ) ) {
