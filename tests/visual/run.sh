@@ -36,6 +36,7 @@ php -r '$_SERVER["HTTP_HOST"]="localhost"; define("WP_INSTALLING", true); requir
 php "$here/seed.php"
 php "$here/theme-files.php"
 php "$here/offsite-backup.php"
+php "$here/webp-upload.php"
 OUT="$out/home.html" php "$here/render.php"
 node "$here/check.mjs" "$out/home.html" "$out"
 OUT="$out/list.html" php "$here/render-list.php"
