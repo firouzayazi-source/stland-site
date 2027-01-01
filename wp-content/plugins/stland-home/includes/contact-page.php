@@ -9,63 +9,63 @@ defined( 'ABSPATH' ) || exit;
 /** نقطه‌ی فروشگاه در گوگل (از همان پیوندِ `map`) */
 const STLH_MAP_EMBED = 'https://maps.google.com/maps?q=%D8%A7%D8%B3%D8%AA%D9%88%DA%A9+%D9%84%D9%86%D8%AF%2C+JVVR%2BP9H%2C+Qom&hl=fa&z=16&output=embed';
 
-function stlh_contact_icon( string $name ): string {
-	$p = [
-		'phone' => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
-		'insta' => '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><path d="M16.5 7.5v.01"/>',
-		'send'  => '<path d="m21 4-4 16-6-5-4 3 1-6L17 7 6 11 3 10z"/>',
-		'route' => '<path d="M12 21s-7-5.6-7-11.3a7 7 0 0 1 14 0C19 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.5"/>',
-		'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-		'mail'  => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
-	][ $name ];
-	return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $p . '</svg>';
+/** عکسِ بالای برگه: عکسِ انتخابی از تنظیمات، وگرنه بنرِ اولِ سایت (مردِ پشتِ پیشخوان سمتِ چپِ آن است) */
+function stlh_contact_photo(): string {
+	$own = (int) stlh_opt( 'contact_photo' );
+	$s   = stlh_banner_slides()[0] ?? [];
+	$id  = $own ?: ( (int) ( $s['d'] ?? 0 ) ?: (int) ( $s['m'] ?? 0 ) );
+	$src = $id ? wp_get_attachment_image_src( $id, 'full' ) : false;
+	if ( ! $src ) {
+		return '';
+	}
+	$set = stlh_webp_set( $id, [ 1280, 1920 ] ) ?: (string) wp_get_attachment_image_srcset( $id, 'full' );
+	return sprintf(
+		'<div class="stlh-vt__ph%s"><img src="%s" srcset="%s" sizes="(max-width:600px) 1290px, 860px" width="%d" height="%d" alt="%s" fetchpriority="high" data-no-lazy="1"></div>',
+		$own ? '' : ' is-banner', esc_url( $src[0] ), esc_attr( $set ), $src[1], $src[2], esc_attr( stlh_label( 'ct_photo_alt' ) )
+	);
 }
 
+/** طرحِ «ویترین» (۱۱ دی ۱۴۰۵، انتخابِ صاحب فروشگاه): عکس، دو دکمه و ردیف‌های ساده. رنگ‌ها پیروِ حالتِ تیره‌ی قالب (`bk-dark`). */
 function stlh_contact_html(): string {
-	$f    = stlh_store_facts();
-	$l    = static fn( string $k ) => esc_html( stlh_label( $k ) );
-	$tile = static function ( string $cls, string $icon, string $href, string $title, string $sub, bool $ltr = false ) {
-		return '<a class="stlh-ct__tile ' . $cls . '" href="' . esc_url( $href ) . '"' . ( str_starts_with( $href, 'http' ) ? ' target="_blank" rel="noopener"' : '' ) . '>'
-			. '<span class="stlh-ct__ic">' . stlh_contact_icon( $icon ) . '</span><b>' . $title . '</b><small' . ( $ltr ? ' dir="ltr"' : '' ) . '>' . esc_html( $sub ) . '</small></a>';
-	};
-	$hours = '';
-	foreach ( explode( '—', (string) $f['hours'] ) as $row ) {
-		$hours .= '<span class="stlh-ct__h">' . esc_html( trim( $row ) ) . '</span>';
-	}
-	$row = static fn( string $icon, string $title, string $body ) => '<div class="stlh-ct__row"><span class="stlh-ct__ic">' . stlh_contact_icon( $icon ) . '</span><div><b>' . $title . '</b>' . $body . '</div></div>';
+	$f     = stlh_store_facts();
+	$l     = static fn( string $k ) => esc_html( stlh_label( $k ) );
+	$hours = array_map( 'trim', explode( '—', (string) $f['hours'] ) );
+	$ltr   = static fn( string $t ) => '<bdi dir="ltr">' . esc_html( $t ) . '</bdi>';
+	$ext   = static fn( string $url, string $text ) => '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . $text . '</a>';
+	$row   = static fn( string $k, string $body ) => '<div class="stlh-vt__row"><b>' . esc_html( stlh_label( $k ) ) . '</b><div>' . $body . '</div></div>';
 
 	return '<style>'
-		. '.stlh-ct{direction:rtl;text-align:right;max-width:860px;margin:0 auto;color:#0f172a}.stlh-ct *{box-sizing:border-box}'
-		. '.stlh-ct svg{width:24px;height:24px;flex:0 0 auto}'
-		. '.stlh-ct__hero{background:linear-gradient(135deg,#0b1f4a,#1d4ed8);color:#fff;border-radius:20px;padding:24px 20px;margin-bottom:14px}'
-		. '.stlh-ct__hero h2{color:#fff!important;font-size:22px!important;margin:0 0 8px!important}.stlh-ct__hero p{color:#dbe6ff!important;margin:0!important;font-size:14px;line-height:2}'
-		. '.stlh-ct__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}@media(min-width:720px){.stlh-ct__grid{grid-template-columns:repeat(4,minmax(0,1fr))}}'
-		. '.stlh-ct__tile{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:16px 8px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;text-decoration:none!important;color:#0f172a!important}'
-		. '.stlh-ct__tile b{font-size:14px}.stlh-ct__tile small{font-size:12px;color:#64748b;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-		. '.stlh-ct__tile:focus-visible,.stlh-ct__go:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}'
-		. '.stlh-ct__ic{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:14px;background:#eff6ff;color:#1d4ed8;flex:0 0 46px}'
-		. '.stlh-ct .is-call .stlh-ct__ic{background:#ecfdf5;color:#047857}.stlh-ct .is-insta .stlh-ct__ic{background:#fdf2f8;color:#be185d}.stlh-ct .is-tg .stlh-ct__ic{background:#f0f9ff;color:#0369a1}.stlh-ct .is-route .stlh-ct__ic{background:#fff7ed;color:#c2410c}'
-		. '.stlh-ct__card{border:1px solid #e2e8f0;border-radius:18px;background:#fff;padding:6px 16px;margin-bottom:14px}'
-		. '.stlh-ct__row{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid #f1f5f9;font-size:13.5px;line-height:2}.stlh-ct__row:last-child{border-bottom:0}.stlh-ct__row b{display:block;font-size:14px}.stlh-ct__h{display:block}'
-		. '.stlh-ct__map{position:relative;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;background:#eef2f7;height:340px}.stlh-ct__map iframe{position:absolute;inset:0;width:100%;height:100%;border:0}'
-		. '.stlh-ct__wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px}'
-		. '.stlh-ct__go{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;margin-top:10px;border-radius:14px;background:#1d4ed8;color:#fff!important;font-weight:700;text-decoration:none!important}'
-		. '</style><div class="stlh-ct">'
-		. '<div class="stlh-ct__hero"><h2>' . $l( 'ct_title' ) . '</h2><p>' . $l( 'ct_intro' ) . '</p></div>'
-		. '<div class="stlh-ct__grid">'
-		. $tile( 'is-call', 'phone', 'tel:' . $f['phone'], $l( 'ct_call' ), $f['phone_fa'] )
-		. $tile( 'is-insta', 'insta', 'https://instagram.com/' . $f['instagram'], $l( 'ct_insta' ), '@' . $f['instagram'], true )
-		. $tile( 'is-tg', 'send', 'https://t.me/' . $f['telegram'], $l( 'ct_telegram' ), '@' . $f['telegram'], true )
-		. $tile( 'is-route', 'route', $f['map'], $l( 'ct_route' ), stlh_label( 'ct_route_sub' ) )
-		. '</div><div class="stlh-ct__card">'
-		. $row( 'route', $l( 'ct_address' ), '<span class="stlh-ct__h">' . esc_html( $f['address'] ) . '</span>' )
-		. $row( 'clock', $l( 'ct_hours' ), $hours )
-		. $row( 'mail', $l( 'ct_email' ), '<a dir="ltr" href="mailto:' . esc_attr( $f['email'] ) . '">' . esc_html( $f['email'] ) . '</a>' )
+		. '.stlh-vt{--bg:#fbf7f0;--ink:#17130e;--mute:#6f6557;--line:#e8dfd0;--tag:#9a5b08;direction:rtl;text-align:right;max-width:860px;margin:0 auto 16px;background:var(--bg);color:var(--ink);border-radius:22px;overflow:hidden}'
+		. 'body.bk-dark .stlh-vt{--bg:#0d0c0b;--ink:#f6efe4;--mute:#a2978a;--line:#2c2823;--tag:#f0b25a}'
+		. '.stlh-vt *{box-sizing:border-box}.stlh-vt a{color:var(--ink)!important;text-decoration:none!important}'
+		. '.stlh-vt__ph{position:relative;height:min(430px,58dvh);overflow:hidden}.stlh-vt__ph img{display:block;width:100%;height:100%;max-width:none;object-fit:cover}.stlh-vt__ph.is-banner img{object-position:11% 50%}'
+		. '.stlh-vt__ph:after{content:"";position:absolute;inset:55% 0 -1px;background:linear-gradient(transparent,var(--bg) 94%)}'
+		. '.stlh-vt__head{position:relative;padding:0 22px}.stlh-vt__ph+.stlh-vt__head{margin-top:-64px}.stlh-vt__ph+.stlh-vt__head h2{text-shadow:0 1px 12px var(--bg)}'
+		. '.stlh-vt:not(:has(.stlh-vt__ph)) .stlh-vt__head{padding-top:26px}'
+		. '.stlh-vt .stlh-vt__head h2{color:var(--ink)!important;font-size:30px!important;font-weight:900!important;line-height:1.6!important;margin:0!important;max-width:11em;text-align:right!important}'
+		. '.stlh-vt .stlh-vt__head p{color:var(--mute)!important;font-size:14px;margin:4px 0 18px!important}'
+		. '.stlh-vt__btns{display:flex;gap:10px;margin:0 22px 24px;max-width:460px}.stlh-vt__btns a{flex:1;text-align:center;padding:12px;min-height:48px;font-weight:900;font-size:16px;border:1.5px solid var(--tag);border-radius:40px;color:var(--tag)!important}'
+		. '.stlh-vt .stlh-vt__btns a.is-main{background:#f0b25a;border-color:#f0b25a;color:#1b1206!important}'
+		. '.stlh-vt__row{display:flex;gap:16px;margin:0 22px;padding:17px 0;border-top:1px solid var(--line);font-size:15.5px;line-height:1.9}.stlh-vt__row>b{width:52px;flex:none;color:var(--tag);font-size:13px;padding-top:2px}'
+		. '.stlh-vt__row small{display:block;color:var(--mute);font-size:13px}.stlh-vt__row .is-big{font-size:21px;font-weight:800}'
+		. '.stlh-vt a:focus-visible{outline:3px solid #f0b25a;outline-offset:2px}'
+		. '.stlh-vt__map{position:relative;overflow:hidden;background:var(--line);height:320px;margin-top:6px}.stlh-vt__map iframe{position:absolute;inset:0;width:100%;height:100%;border:0}'
+		. '.stlh-vt__wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:13px}'
+		. '.stlh-vt .stlh-vt__go{display:block;text-align:center;padding:15px;font-weight:800;color:var(--tag)!important}'
+		. '</style><div class="stlh-vt">'
+		. stlh_contact_photo()
+		. '<div class="stlh-vt__head"><h2>' . $l( 'ct_title' ) . '</h2><p>' . $l( 'ct_intro' ) . '</p></div>'
+		. '<div class="stlh-vt__btns"><a class="is-main" href="' . esc_url( 'tel:' . $f['phone'] ) . '">' . $l( 'ct_call' ) . '</a>' . $ext( $f['map'], $l( 'ct_route' ) ) . '</div>'
+		. $row( 'ct_where', esc_html( $f['address'] ) )
+		. $row( 'ct_when', esc_html( $hours[0] ) . ( isset( $hours[1] ) ? '<small>' . esc_html( $hours[1] ) . '</small>' : '' ) )
+		. $row( 'ct_phone', '<a class="is-big" dir="ltr" href="' . esc_url( 'tel:' . $f['phone'] ) . '">' . esc_html( $f['phone_fa'] ) . '</a>' )
+		. $row( 'ct_msg', $ext( 'https://instagram.com/' . $f['instagram'], $l( 'ct_insta' ) . ' ' . $ltr( '@' . $f['instagram'] ) )
+			. '<small>' . $ext( 'https://t.me/' . $f['telegram'], $l( 'ct_telegram' ) . ' ' . $ltr( '@' . $f['telegram'] ) ) . '</small>'
+			. '<small><a href="mailto:' . esc_attr( $f['email'] ) . '">' . $ltr( $f['email'] ) . '</a></small>' )
+		. '<div class="stlh-vt__map" id="stlh-vt-map" data-src="' . esc_url( STLH_MAP_EMBED ) . '" data-title="' . esc_attr( stlh_label( 'ct_map' ) ) . '"><span class="stlh-vt__wait">' . $l( 'ct_map' ) . '</span></div>'
+		. '<a class="stlh-vt__go" href="' . esc_url( $f['map'] ) . '" target="_blank" rel="noopener">' . $l( 'ct_open_map' ) . '</a>'
 		. '</div>'
-		. '<div class="stlh-ct__map" id="stlh-ct-map" data-src="' . esc_url( STLH_MAP_EMBED ) . '" data-title="' . esc_attr( stlh_label( 'ct_map' ) ) . '"><span class="stlh-ct__wait">' . $l( 'ct_map' ) . '</span></div>'
-		. '<a class="stlh-ct__go" href="' . esc_url( $f['map'] ) . '" target="_blank" rel="noopener">' . stlh_contact_icon( 'route' ) . $l( 'ct_open_map' ) . '</a>'
-		. '</div>'
-		. '<script data-no-optimize="1">(function(){var b=document.getElementById("stlh-ct-map");if(!b)return;'
+		. '<script data-no-optimize="1">(function(){var b=document.getElementById("stlh-vt-map");if(!b)return;'
 		. 'function load(){if(b.querySelector("iframe"))return;var f=document.createElement("iframe");f.src=b.dataset.src;f.title=b.dataset.title;f.loading="lazy";f.referrerPolicy="no-referrer-when-downgrade";f.allowFullscreen=true;b.appendChild(f)}'
 		. 'function go(){if(!("IntersectionObserver" in window))return load();var o=new IntersectionObserver(function(e){if(e[0].isIntersecting){o.disconnect();load()}},{rootMargin:"300px"});o.observe(b)}'
 		// منتظرِ `load`ِ کلِ صفحه نمی‌ماند: یک فایلِ گیرکرده روی گوشی نقشه را هیچ‌وقت نمی‌آورد (۱۱ دی ۱۴۰۵)

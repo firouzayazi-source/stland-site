@@ -417,6 +417,7 @@ function stlh_settings_page(): void {
 						stlh_row_text( 'رباتِ تلگرام', 'telegram_bot', (string) $o['telegram_bot'], 'بدون @' );
 						stlh_row_text( 'کانالِ تلگرام', 'telegram', (string) $o['telegram'], 'بدون @' );
 						stlh_row_text( 'ایمیل', 'store_email', (string) $o['store_email'], '', 'email' );
+						stlh_row_media( 'عکسِ برگه‌ی «تماس با ما»', 'contact_photo', (int) $o['contact_photo'], 'خالی = همان عکسِ بنرِ اولِ صفحه‌ی اصلی. بهتر است عکسِ واقعی از داخلِ فروشگاه باشد.' );
 						stlh_card_close();
 						stlh_card_open( 'فروشگاه', 'به گوگل و هوش مصنوعی هم همین‌ها معرفی می‌شود.' );
 						stlh_row_textarea( 'آدرس', 'address', (string) $o['address'], '', 2 );
