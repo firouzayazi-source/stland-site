@@ -48,6 +48,15 @@ function stlh_filter_first_page( string $url ): string {
 	return (string) preg_replace( '~/page/\d+(?=/|\?|$)~', '', $url );
 }
 
+// صفحه‌ی ذخیره‌شده‌ی قدیمی یا پیوندِ نشان‌شده هنوز فیلتر را روی `/page/N/` می‌فرستد؛ به‌جای ۴۰۴، صفحه‌ی اولِ همان فیلتر
+add_action( 'template_redirect', static function (): void {
+	$uri = (string) ( $_SERVER['REQUEST_URI'] ?? '' );
+	if ( is_404() && preg_grep( '/^stlf_/', array_keys( $_GET ) ) && stlh_filter_first_page( $uri ) !== $uri ) {
+		wp_safe_redirect( stlh_filter_first_page( $uri ), 302 );
+		exit;
+	}
+}, 0 );
+
 /** اعمالِ فیلترها روی پرسشِ اصلیِ فروشگاه/دسته */
 add_action( 'woocommerce_product_query', static function ( WP_Query $q ): void {
 	$mq = (array) $q->get( 'meta_query' );
